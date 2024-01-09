@@ -7,7 +7,7 @@ various components.
 
 - [Introduction](#introduction)
   - [How to run the project](#how-to-run-the-project)
-  - [User seed and login](#user-seed)
+  - [User seed and login](#user-seed-and-login)
   - [Seeing data in the DB](#seeing-data-in-the-db)
 
 ## Introduction
