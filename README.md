@@ -28,7 +28,7 @@ TODO: test if everything works on OSX
 
 To seed a default user, make api call to `localhost:3000/api/seedUser` (endpoint available in cod8 postman in collection `VisuPlan`).
 
-Use login credentials on login page email=`John@Doe.com`, password=`johnDoe123`. You can change credentials in `/src/app/api/seedUser/route.ts` in `DEFAULT_USER` variable.
+Use login credentials on login page email=`John@Doe.com`, password=`johnDoe123`. You can change credentials in `/src/app/api/seedUser/route.ts` in `DEFAULT_USER` variable (before calling seed endpoint).
 
 ### Seeing data in the DB
 
