@@ -17,9 +17,10 @@ various components.
 To run the project locally follow these steps:
 
 1. Create `.env` file in root folder and add there values from `.env.example`. You can also add `SKIP_ENV_VALIDATION=1` variable to skip validation.
-2. TODO: db setup?
-3. Run `npm run dev` in the root of the project.
-4. App is available at `localhost:3000`
+2. Run `npx prisma migrate dev` to update your local db.
+3. Run `npx prisma generate` to generate DB types.
+4. Run `npm run dev` in the root of the project.
+5. App is available at `localhost:3000`
 
 TODO: test if everything works on OSX
 
