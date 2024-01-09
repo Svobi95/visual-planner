@@ -1,28 +1,34 @@
-# Create T3 App
+# VisuPlan
 
-This is a [T3 Stack](https://create.t3.gg/) project bootstrapped with `create-t3-app`.
+Welcome to the documentation for VisuPlan! This README provides an overview of the project and guides you through its
+various components.
 
-## What's next? How do I make an app with this?
+## Table of Contents
 
-We try to keep this project as simple as possible, so you can start with just the scaffolding we set up for you, and add additional things later when they become necessary.
+- [Introduction](#introduction)
+  - [How to run the project](#how-to-run-the-project)
+  - [User seed and login](#user-seed)
+  - [Seeing data in the DB](#seeing-data-in-the-db)
 
-If you are not familiar with the different technologies used in this project, please refer to the respective docs. If you still are in the wind, please join our [Discord](https://t3.gg/discord) and ask for help.
+## Introduction
 
-- [Next.js](https://nextjs.org)
-- [NextAuth.js](https://next-auth.js.org)
-- [Prisma](https://prisma.io)
-- [Tailwind CSS](https://tailwindcss.com)
-- [tRPC](https://trpc.io)
+### How to run the project
 
-## Learn More
+To run the project locally follow these steps:
 
-To learn more about the [T3 Stack](https://create.t3.gg/), take a look at the following resources:
+1. Create `.env` file in root folder and add there values from `.env.example`. You can also add `SKIP_ENV_VALIDATION=1` variable to skip validation.
+2. TODO: db setup?
+3. Run `npm run dev` in the root of the project.
+4. App is available at `localhost:3000`
 
-- [Documentation](https://create.t3.gg/)
-- [Learn the T3 Stack](https://create.t3.gg/en/faq#what-learning-resources-are-currently-available) — Check out these awesome tutorials
+TODO: test if everything works on OSX
 
-You can check out the [create-t3-app GitHub repository](https://github.com/t3-oss/create-t3-app) — your feedback and contributions are welcome!
+### User seed and login
 
-## How do I deploy this?
+To seed a default user, make api call to `localhost:3000/api/seedUser` (endpoint available in cod8 postman in collection `VisuPlan`).
 
-Follow our deployment guides for [Vercel](https://create.t3.gg/en/deployment/vercel), [Netlify](https://create.t3.gg/en/deployment/netlify) and [Docker](https://create.t3.gg/en/deployment/docker) for more information.
+Use login credentials on login page email=`John@Doe.com`, password=`joinDoe123`. You can change credentials in `/src/app/api/seedUser/route.ts` in `DEFAULT_USER` variable.
+
+### Seeing data in the DB
+
+Just run `npx prisma studio`
