@@ -1,17 +1,25 @@
 'use client'
 
 import { Fragment, useState } from 'react'
-import { Dialog, Transition } from '@headlessui/react'
+import { Dialog, Menu, Transition } from '@headlessui/react'
 import {
+  BellIcon,
   FolderIcon,
   UserCircleIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline'
 import { Bars3Icon } from '@heroicons/react/20/solid'
-import { useSession } from 'next-auth/react'
+import { signOut, useSession } from 'next-auth/react'
+import Link from 'next/link'
 
 const navigation = [
-  { name: 'Projects', href: '#', icon: FolderIcon, current: false },
+  { name: 'Projects', href: '/projects', icon: FolderIcon, current: false },
+  {
+    name: 'Definitions',
+    href: '/definitions',
+    icon: FolderIcon,
+    current: false,
+  },
 ]
 
 function classNames(...classes: any[]) {
@@ -21,13 +29,16 @@ function classNames(...classes: any[]) {
 const DefaultLayout: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { data: sessionData } = useSession()
-
+  const { data: sessionData, status } = useSession()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  const handleSignOut = async () => {
+    await signOut()
+  }
 
   return (
     <>
-      <div>
+      <div className="h-full">
         <Transition.Root show={sidebarOpen} as={Fragment}>
           <Dialog
             as="div"
@@ -95,7 +106,7 @@ const DefaultLayout: React.FC<{ children: React.ReactNode }> = ({
                           <ul role="list" className="-mx-2 space-y-1">
                             {navigation.map((item) => (
                               <li key={item.name}>
-                                <a
+                                <Link
                                   href={item.href}
                                   className={classNames(
                                     item.current
@@ -109,7 +120,7 @@ const DefaultLayout: React.FC<{ children: React.ReactNode }> = ({
                                     aria-hidden="true"
                                   />
                                   {item.name}
-                                </a>
+                                </Link>
                               </li>
                             ))}
                           </ul>
@@ -119,13 +130,11 @@ const DefaultLayout: React.FC<{ children: React.ReactNode }> = ({
                             href="#"
                             className="flex items-center gap-x-4 px-6 py-3 text-sm font-semibold leading-6 text-white hover:bg-gray-800"
                           >
-                            <img
-                              className="h-8 w-8 rounded-full bg-gray-800"
-                              src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80"
-                              alt=""
-                            />
+                            <UserCircleIcon className="h-8 w-8" />
                             <span className="sr-only">Your profile</span>
-                            <span aria-hidden="true">Tom Cook</span>
+                            <span aria-hidden="true">
+                              {sessionData?.user.name}
+                            </span>
                           </a>
                         </li>
                       </ul>
@@ -173,25 +182,87 @@ const DefaultLayout: React.FC<{ children: React.ReactNode }> = ({
                     ))}
                   </ul>
                 </li>
-                <li className="-mx-6 mt-auto">
-                  <a
-                    href="#"
-                    className="flex items-center gap-x-4 px-6 py-3 text-sm font-semibold leading-6 text-white hover:bg-gray-800"
-                  >
-                    <UserCircleIcon className="h-8 w-8" />
-
-                    <span className="sr-only">Your profile</span>
-                    <span aria-hidden="true">{sessionData?.user.name}</span>
-                  </a>
-                </li>
               </ul>
             </nav>
           </div>
         </div>
 
-        <div className="xl:pl-72">
+        <div className="h-full text-white xl:pl-72">
           {/* Sticky header */}
-          <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-x-6 border-b border-white/5 bg-gray-900 px-4 shadow-sm sm:px-6 lg:px-8 xl:hidden">
+          <div className="sticky top-0 z-40 flex h-16 shrink-0 flex-row-reverse items-center justify-between gap-x-6 border-b border-white/5 bg-gray-900 px-4 shadow-sm sm:px-6 lg:px-8">
+            <div className="absolute inset-y-0 right-0 flex items-center pr-2 sm:static sm:inset-auto sm:ml-6 sm:pr-0">
+              <button
+                type="button"
+                className="relative rounded-full bg-gray-800 p-1 text-gray-400 hover:text-white focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-gray-800"
+              >
+                <span className="absolute -inset-1.5" />
+                <span className="sr-only">View notifications</span>
+                <BellIcon className="h-6 w-6" aria-hidden="true" />
+              </button>
+              {/* Profile dropdown */}
+              <Menu as="div" className="relative ml-3">
+                <div>
+                  <Menu.Button className="relative flex rounded-full bg-gray-800 text-sm">
+                    <span className="absolute -inset-1.5" />
+                    <span className="sr-only">Open user menu</span>
+                    <UserCircleIcon className="h-8 w-8" />
+                  </Menu.Button>
+                </div>
+                <Transition
+                  as={Fragment}
+                  enter="transition ease-out duration-100"
+                  enterFrom="transform opacity-0 scale-95"
+                  enterTo="transform opacity-100 scale-100"
+                  leave="transition ease-in duration-75"
+                  leaveFrom="transform opacity-100 scale-100"
+                  leaveTo="transform opacity-0 scale-95"
+                >
+                  <Menu.Items className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+                    <Menu.Item>
+                      {({ active }) => (
+                        <a
+                          href="#"
+                          className={classNames(
+                            active ? 'bg-gray-100' : '',
+                            'block px-4 py-2 text-sm text-gray-700',
+                          )}
+                        >
+                          Profil
+                        </a>
+                      )}
+                    </Menu.Item>
+                    <Menu.Item>
+                      {({ active }) => (
+                        <a
+                          href="#"
+                          className={classNames(
+                            active ? 'bg-gray-100' : '',
+                            'block px-4 py-2 text-sm text-gray-700',
+                          )}
+                        >
+                          Nastavení
+                        </a>
+                      )}
+                    </Menu.Item>
+                    <Menu.Item>
+                      {({ active }) => (
+                        <a
+                          onClick={handleSignOut}
+                          href="#"
+                          className={classNames(
+                            active ? 'bg-gray-100' : '',
+                            'block px-4 py-2 text-sm text-gray-700',
+                          )}
+                        >
+                          Odhlásit
+                        </a>
+                      )}
+                    </Menu.Item>
+                  </Menu.Items>
+                </Transition>
+              </Menu>
+            </div>
+
             <button
               type="button"
               className="-m-2.5 p-2.5 text-white xl:hidden"
@@ -202,7 +273,7 @@ const DefaultLayout: React.FC<{ children: React.ReactNode }> = ({
             </button>
           </div>
 
-          <main className="text-white lg:pr-96">{children}</main>
+          <main className="text-white">{children}</main>
         </div>
       </div>
     </>

@@ -26,6 +26,9 @@ export const authOptions: NextAuthOptions = {
     strategy: 'jwt',
     maxAge: tokenExpirationSeconds,
   },
+  pages: {
+    signIn: '/auth/signIn',
+  },
   providers: [
     CredentialsProvider({
       name: 'Credentials',
@@ -52,7 +55,6 @@ export const authOptions: NextAuthOptions = {
         const userPasswordHash = user.password
 
         const isValidPassword = await verify(userPasswordHash, requestPassword)
-        console.log(isValidPassword)
 
         if (!isValidPassword) {
           return null

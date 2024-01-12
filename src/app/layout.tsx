@@ -4,15 +4,20 @@ import { Inter } from 'next/font/google'
 import { cookies } from 'next/headers'
 
 import { TRPCReactProvider } from '~/trpc/react'
-import DefaultLayout from './_components/Layout/root-layout'
+import DefaultLayout from './_components/Layout/DefaultLayout'
+import UnauthenticatedLayout from './_components/Layout/UnauthenticatedLayout'
 import { getServerAuthSession } from '~/server/auth'
 import NextAuthProvider from './_components/Auth/NextAuthProvider'
-import { AuthGuard } from './_components/Auth/AuthGuard'
 
 const inter = Inter({
   subsets: ['latin'],
   variable: '--font-sans',
 })
+
+export const metadata = {
+  title: 'VisuPlan',
+  icons: [{ rel: 'icon', url: '/favicon.ico' }],
+}
 
 export default async function RootLayout({
   children,
@@ -20,15 +25,18 @@ export default async function RootLayout({
   children: React.ReactNode
 }) {
   const session = await getServerAuthSession()
+  const isAuthenticated = !!session?.user
 
   return (
     <html lang="en" className="h-full bg-gray-900">
       <body className={`h-full font-sans ${inter.variable}`}>
         <NextAuthProvider>
           <TRPCReactProvider cookies={cookies().toString()}>
-            <AuthGuard>
+            {isAuthenticated ? (
               <DefaultLayout>{children}</DefaultLayout>
-            </AuthGuard>
+            ) : (
+              <UnauthenticatedLayout>{children}</UnauthenticatedLayout>
+            )}
           </TRPCReactProvider>
         </NextAuthProvider>
       </body>
