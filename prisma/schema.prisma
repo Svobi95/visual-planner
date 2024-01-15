@@ -6,7 +6,7 @@ generator client {
 }
 
 datasource db {
-    provider = "sqlite"
+    provider = "postgresql"
     // NOTE: When using mysql or sqlserver, uncomment the @db.Text annotations in model Account below
     // Further reading:
     // https://next-auth.js.org/adapters/prisma#create-the-prisma-schema
@@ -59,3 +59,233 @@ model VerificationToken {
 
     @@unique([identifier, token])
 }
+
+model Project {
+    id          String @id @default(cuid())
+    name        String @unique
+    description String
+
+    planDefinitions PlanDefinition[]
+}
+
+// Definitions
+
+model PlanDefinition {
+    id         String  @id @default(cuid())
+    externalId String?
+    projectId  String
+
+    project                  Project                    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+    transformationDefintions TransformationDefinition[]
+    productionRuns           ProductionRun[]
+}
+
+model TransformationDefinition {
+    id               String  @id @default(cuid())
+    planDefinitionId String
+    stationId        String?
+
+    planDefinition                  PlanDefinition                   @relation(fields: [planDefinitionId], references: [id], onDelete: Cascade)
+    station                         Station?                         @relation(fields: [stationId], references: [id], onDelete: Cascade)
+    transformationDefinitionInputs  TransformationDefinitionInput[]
+    transformationDefinitionOutputs TransformationDefinitionOutput[]
+}
+
+model TransformationDefinitionInput {
+    id                         String @id @default(cuid())
+    transformationDefinitionId String
+
+    transformationDefinition                   TransformationDefinition                   @relation(fields: [transformationDefinitionId], references: [id], onDelete: Cascade)
+    digitalEntities                            TransformationDefinitionDigitalEntity[]
+    transformationDefinitionProductionEntities TransformationDefinitionProductionEntity[]
+}
+
+model TransformationDefinitionOutput {
+    id                         String @id @default(cuid())
+    transformationDefinitionId String
+
+    transformationDefinition                   TransformationDefinition                   @relation(fields: [transformationDefinitionId], references: [id], onDelete: Cascade)
+    digitalEntities                            TransformationDefinitionDigitalEntity[]
+    transformationDefinitionProductionEntities TransformationDefinitionProductionEntity[]
+}
+
+model TransformationDefinitionDigitalEntity {
+    id                 String @id @default(cuid())
+    type               String
+    definitionInputId  String
+    definitionOutputId String
+
+    transformationDefinitionOutput TransformationDefinitionOutput @relation(fields: [definitionOutputId], references: [id], onDelete: Cascade)
+    transformationDefinitionInput  TransformationDefinitionInput  @relation(fields: [definitionInputId], references: [id], onDelete: Cascade)
+}
+
+model TransformationDefinitionProductionEntity {
+    id                 String  @id @default(cuid())
+    externalId         String?
+    code               String
+    name               String
+    unitOfMeasure      String
+    inventoryTracking  String
+    supplierId         String?
+    definitionInputId  String
+    definitionOutputId String
+
+    supplier                       Supplier?                      @relation(fields: [supplierId], references: [id])
+    transformationDefinitionOutput TransformationDefinitionOutput @relation(fields: [definitionOutputId], references: [id], onDelete: Cascade)
+    transformationDefintionInput   TransformationDefinitionInput  @relation(fields: [definitionInputId], references: [id], onDelete: Cascade)
+}
+
+// Template
+
+model TransformationTemplate {
+    id        String  @id @default(cuid())
+    stationId String?
+
+    station                      Station?                       @relation(fields: [stationId], references: [id], onDelete: Cascade)
+    transformationTemplateInput  TransformationTemplateInput[]
+    transformationTemplateOutput TransformationTemplateOutput[]
+}
+
+model TransformationTemplateInput {
+    id                       String @id @default(cuid())
+    transformationTemplateId String
+
+    transformationTemplate                   TransformationTemplate                   @relation(fields: [transformationTemplateId], references: [id])
+    transformationTemplateDigitalEntities    TransformationTemplateDigitalEntity[]
+    transformationTemplateProductionEntities TransformationTemplateProductionEntity[]
+}
+
+model TransformationTemplateOutput {
+    id                       String @id @default(cuid())
+    transformationTemplateId String
+
+    transformationTemplate                   TransformationTemplate                   @relation(fields: [transformationTemplateId], references: [id])
+    transformationTemplateDigitalEntities    TransformationTemplateDigitalEntity[]
+    transformationTemplateProductionEntities TransformationTemplateProductionEntity[]
+}
+
+model TransformationTemplateDigitalEntity {
+    id               String @id @default(cuid())
+    type             String
+    templateInputId  String
+    templateOutputId String
+
+    transformationTemplateOutput TransformationTemplateOutput @relation(fields: [templateOutputId], references: [id], onDelete: Cascade)
+    transformationTemplateInput  TransformationTemplateInput  @relation(fields: [templateInputId], references: [id], onDelete: Cascade)
+}
+
+model TransformationTemplateProductionEntity {
+    id                String  @id @default(cuid())
+    externalId        String?
+    code              String
+    name              String
+    unitOfMeasure     String
+    inventoryTracking String
+    supplierId        String?
+    templateInputId   String
+    templateOutputId  String
+
+    supplier                     Supplier?                    @relation(fields: [supplierId], references: [id])
+    transformationTemplateOutput TransformationTemplateOutput @relation(fields: [templateOutputId], references: [id])
+    transformationTemplateInput  TransformationTemplateInput  @relation(fields: [templateInputId], references: [id])
+}
+
+// Plan runs
+
+model ProductionRun {
+    id     String @id @default(cuid())
+    planId String
+
+    plan            PlanDefinition   @relation(fields: [planId], references: [id], onDelete: Cascade)
+    transformations Transformation[]
+}
+
+model Transformation {
+    id              String  @id @default(cuid())
+    state           String
+    productionRunId String
+    stationId       String?
+
+    station              Station?               @relation(fields: [stationId], references: [id], onDelete: Cascade)
+    productionRun        ProductionRun          @relation(fields: [productionRunId], references: [id], onDelete: Cascade)
+    TransformationInput  TransformationInput[]
+    TransformationOutput TransformationOutput[]
+}
+
+model TransformationInput {
+    id               String @id @default(cuid())
+    state            String
+    transformationId String
+
+    transformation   Transformation     @relation(fields: [transformationId], references: [id])
+    digitalEntities  DigitalEntity[]
+    ProductionEntity ProductionEntity[]
+}
+
+model TransformationOutput {
+    id               String @id @default(cuid())
+    state            String
+    transformationId String
+
+    transformation   Transformation     @relation(fields: [transformationId], references: [id])
+    digitalEntities  DigitalEntity[]
+    ProductionEntity ProductionEntity[]
+}
+
+model DigitalEntity {
+    id                     String @id @default(cuid())
+    type                   String
+    value                  String
+    state                  String
+    transformationInputId  String
+    transformationOutputId String
+
+    transformationInput  TransformationInput  @relation(fields: [transformationInputId], references: [id])
+    transformationOutput TransformationOutput @relation(fields: [transformationOutputId], references: [id])
+}
+
+model ProductionEntity {
+    id                     String  @id @default(cuid())
+    externalId             String?
+    code                   String
+    name                   String
+    unitOfMeasure          String
+    inventoryTracking      String
+    supplierId             String?
+    transformationInputId  String
+    transformationOutputId String
+
+    supplier             Supplier?            @relation(fields: [supplierId], references: [id])
+    transformationInput  TransformationInput  @relation(fields: [transformationInputId], references: [id])
+    transformationOutput TransformationOutput @relation(fields: [transformationOutputId], references: [id])
+}
+
+model Station {
+    id         String  @id @default(cuid())
+    externalId String?
+    name       String
+
+    transformationDefinitions TransformationDefinition[]
+    transformationTemplates   TransformationTemplate[]
+    transformations           Transformation[]
+}
+
+model Supplier {
+    id          String  @id @default(cuid())
+    name        String
+    contactName String?
+    email       String?
+    phone       String?
+    address     String?
+    city        String?
+    postalCode  String?
+    country     String?
+
+    productionEntities                       ProductionEntity[]
+    TransformationTemplateProductionEntity   TransformationTemplateProductionEntity[]
+    TransformationDefinitionProductionEntity TransformationDefinitionProductionEntity[]
+}
+
+// =======
+// ENUMS
+// =======
