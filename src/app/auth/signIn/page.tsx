@@ -10,14 +10,17 @@ export default function Example() {
     email: '',
     password: '',
   })
+  const [isLoggingIn, setIsLogginIn] = useState(false)
+
   const session = useSession()
   const router = useRouter()
 
   useLayoutEffect(() => {
-    if (session.data?.user) {
+    if (session.data?.user && !isLoggingIn) {
       router.push('/')
+      router.refresh()
     }
-  }, [])
+  }, [session.data?.user, isLoggingIn])
 
   const handleInputChange = (
     event: ChangeEvent<HTMLInputElement>,
@@ -33,18 +36,25 @@ export default function Example() {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
+    setIsLogginIn(true)
 
-    const result = await signIn('credentials', {
-      ...formData,
-      redirect: false,
-    })
+    try {
+      const result = await signIn('credentials', {
+        ...formData,
+        redirect: false,
+      })
 
-    if (result?.ok) {
-      router.refresh()
-    } else if (result?.status === 401) {
-      alert('Špatné údaje')
-    } else {
-      alert('Neznama chyba')
+      if (result?.ok) {
+        return
+      } else if (result?.status === 401) {
+        alert('Špatné údaje')
+      } else {
+        alert('Neznama chyba')
+      }
+    } catch (error) {
+      console.error(error)
+    } finally {
+      setIsLogginIn(false)
     }
   }
 
