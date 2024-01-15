@@ -17,10 +17,11 @@ various components.
 To run the project locally follow these steps:
 
 1. Create `.env` file in root folder and add there values from `.env.example`. You can also add `SKIP_ENV_VALIDATION=1` variable to skip validation.
-2. Run `npx prisma migrate dev` to update your local db.
-3. Run `npx prisma generate` to generate DB types.
-4. Run `npm run dev` in the root of the project.
-5. App is available at `localhost:3000`
+2. Run Docker and then run command `docker compose up`
+3. Run `npx prisma migrate dev` to update your local db.
+4. Run `npx prisma generate` to generate DB types.
+5. Run `npm run dev` in the root of the project.
+6. App is available at `localhost:3000`
 
 TODO: test if everything works on OSX
 
@@ -32,4 +33,4 @@ Use login credentials on login page email=`John@Doe.com`, password=`johnDoe123`.
 
 ### Seeing data in the DB
 
-Just run `npx prisma studio`
+Just run `npx prisma studio` and it's available on `http://localhost:5555`
