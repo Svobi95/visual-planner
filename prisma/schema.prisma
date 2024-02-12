@@ -602,3 +602,10 @@ enum UnitOfMeasure {
     Joule
     Calorie
 }
+
+model SeedSnapshot {
+    id        String   @id @default(cuid())
+    createdAt DateTime @default(now()) @db.Timestamptz
+    name      String
+    version   Int
+}
