@@ -14,6 +14,26 @@
     :root {
         --core-purple-dark: 88 28 135;
 
+        --content-primary: 9 9 11;
+        --content-primary-inverse: 255 255 255;
+        --content-secondary: 113 113 122;
+        --content-tertiary: 161 161 170;
+
+        /* Button */
+        --button-bg-primary: 126 34 206;
+        --button-bg-primary-hover: 107 33 168;
+        --button-bg-hover: 107 33 168;
+        --button-border-primary: 168, 85, 247;
+
+        --button-bg-outlined-hover: rgba(0, 0, 0, 0.05);
+        
+
+        /* Border */
+        --border-primary: 228 228 231;
+        --border-error: 239 68 68;
+        --border-info: 59 130 246;
+        --border-hover: rgba(0, 0, 0, 0.2);
+
         /* Background */
         --bg-primary-default: 255 255 255;
         --bg-secondary-default: 250 250 250;
@@ -21,6 +41,13 @@
 
     :root[class='dark'] {
         --core-purple-dark: 88 28 135;
+
+        --content-primary: 9 9 11;
+        --content-tertiary: 161 161 170;
+
+         /* Border */
+         --border-primary: 228 228 231;
+         --border-error: 239 68 68;
         
         /* Background */
         --bg-primary-default: 255 255 255;

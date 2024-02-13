@@ -5,9 +5,35 @@ export default {
   content: ['./src/**/*.tsx'],
   theme: {
     colors: {
+      content: {
+        primary: 'rgb(var(--content-primary) / <alpha-value> )',
+        secondary: 'rgb(var(--content-secondary) / <alpha-value> )',
+        tertiary: 'rgb(var(--content-tertiary) / <alpha-value> )',
+        inverse: {
+          primary: 'rgb(var(--content-primary-inverse) / <alpha-value> )',
+        },
+      },
+      border: {
+        primary: 'rgb(var(--border-primary) / <alpha-value> )',
+        error: 'rgb(var(--border-error) / <alpha-value> )',
+        info: 'rgb(var(--border-info) / <alpha-value> )',
+        hover: 'var(--border-hover)',
+      },
       core: {
         purple: {
           dark: 'rgb(var(--core-purple-dark) / <alpha-value> )',
+        },
+      },
+      button: {
+        primary: {
+          bg: 'rgb(var(--button-bg-primary) / <alpha-value> )',
+          hover: 'rgb(var(--button-bg-primary-hover) / <alpha-value> )',
+          border: 'rgb(var(--button-border-primary) / <alpha-value> )',
+        },
+        outlined: {
+          bg: 'rgb(var(--bg-primary-default) / <alpha-value> )',
+          hover: 'var(--button-bg-outlined-hover)',
+          border: 'rgb(var(--border-primary) / <alpha-value> )',
         },
       },
       background: {
