@@ -2,7 +2,6 @@ import { Fragment } from 'react'
 import { Menu, Transition } from '@headlessui/react'
 import { BellIcon, UserCircleIcon } from '@heroicons/react/24/outline'
 import { signOut } from 'next-auth/react'
-import Breadcrumbs from './Breadcrumbs'
 
 function classNames(...classes: string[]) {
   return classes.filter(Boolean).join(' ')
@@ -15,7 +14,7 @@ const Navbar = () => {
 
   return (
     <>
-      <div className="mx-auto px-4 ring-1 ring-white/5 sm:px-6 lg:px-8">
+      <div className="ring-white/5 mx-auto px-4 ring-1 sm:px-6 lg:px-8">
         <div className="flex h-16 justify-between">
           <div className="flex">
             <div className="flex flex-shrink-0 items-center">
@@ -25,15 +24,12 @@ const Navbar = () => {
                 alt="Comtes"
               />
             </div>
-            <div className="ml-4 flex items-center space-x-4 md:ml-12">
-              <Breadcrumbs />
-            </div>
           </div>
           <div className="flex items-center">
             <div className="ml-4 flex flex-shrink-0 items-center">
               <button
                 type="button"
-                className="relative rounded-full bg-gray-800 p-1"
+                className="bg-gray-800 relative rounded-full p-1"
               >
                 <span className="absolute -inset-1.5" />
                 <span className="sr-only">Notifikace</span>
@@ -43,7 +39,7 @@ const Navbar = () => {
               {/* Profile dropdown */}
               <Menu as="div" className="relative ml-3">
                 <div>
-                  <Menu.Button className="relative flex rounded-full bg-gray-800 text-sm">
+                  <Menu.Button className="bg-gray-800 relative flex rounded-full text-sm">
                     <span className="absolute -inset-1.5" />
                     <span className="sr-only">Open user menu</span>
                     <UserCircleIcon className="h-8 w-8" />
@@ -58,14 +54,14 @@ const Navbar = () => {
                   leaveFrom="transform opacity-100 scale-100"
                   leaveTo="transform opacity-0 scale-95"
                 >
-                  <Menu.Items className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+                  <Menu.Items className="bg-white ring-black absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md py-1 shadow-lg ring-1 ring-opacity-5 focus:outline-none">
                     <Menu.Item>
                       {({ active }) => (
                         <a
                           href="#"
                           className={classNames(
                             active ? 'bg-gray-100' : '',
-                            'block px-4 py-2 text-sm text-gray-700',
+                            'text-gray-700 block px-4 py-2 text-sm',
                           )}
                         >
                           Profil
@@ -78,7 +74,7 @@ const Navbar = () => {
                           href="#"
                           className={classNames(
                             active ? 'bg-gray-100' : '',
-                            'block px-4 py-2 text-sm text-gray-700',
+                            'text-gray-700 block px-4 py-2 text-sm',
                           )}
                         >
                           Nastavení
@@ -92,7 +88,7 @@ const Navbar = () => {
                           href="#"
                           className={classNames(
                             active ? 'bg-gray-100' : '',
-                            'block px-4 py-2 text-sm text-gray-700',
+                            'text-gray-700 block px-4 py-2 text-sm',
                           )}
                         >
                           Odhlásit
