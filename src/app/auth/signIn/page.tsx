@@ -40,6 +40,7 @@ export default function Example() {
   }, [session.data?.user, isLoggingIn])
 
   const onSubmit: SubmitHandler<FormValues> = async (values) => {
+    setIsLogginIn(true)
     const result = await signIn('credentials', {
       email: values.email,
       password: values.password,
@@ -85,7 +86,11 @@ export default function Example() {
               password
             />
             <div>
-              <Button type="submit" className="flex w-full justify-center">
+              <Button
+                type="submit"
+                className="flex w-full justify-center"
+                loading={isLoggingIn}
+              >
                 Sign in
               </Button>
             </div>
@@ -98,6 +103,7 @@ export default function Example() {
                 })
               }
               variant="outlined"
+              loading={isLoggingIn}
             >
               Test login as admin
             </Button>
