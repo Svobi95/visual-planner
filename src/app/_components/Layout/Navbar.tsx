@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import { Menu, Transition } from '@headlessui/react'
 import { BellIcon, UserCircleIcon } from '@heroicons/react/24/outline'
 import { signOut } from 'next-auth/react'
+import Logo from '~/assets/icons/logo-small.svg'
 
 function classNames(...classes: string[]) {
   return classes.filter(Boolean).join(' ')
@@ -18,11 +19,7 @@ const Navbar = () => {
         <div className="flex h-16 justify-between">
           <div className="flex">
             <div className="flex flex-shrink-0 items-center">
-              <img
-                className="h-8 w-auto"
-                src="https://tailwindui.com/img/logos/mark.svg?color=indigo&shade=500"
-                alt="Comtes"
-              />
+              <Logo />
             </div>
           </div>
           <div className="flex items-center">

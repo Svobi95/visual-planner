@@ -2,7 +2,6 @@ import {
   type FieldValues,
   type Control,
   type UseFormRegister,
-  type Path,
   type PathValue,
   type FieldPath,
 } from 'react-hook-form'
@@ -57,8 +56,6 @@ export interface TextFieldControlledProps<
 export type CombinedFormInputProps = TextFieldControlledProps
 
 const FormInput: React.FC<CombinedFormInputProps> = (props) => {
-  const { type } = props
-
   return <TextFieldControlled {...props} />
 }
 

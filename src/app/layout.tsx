@@ -4,10 +4,10 @@ import { Inter } from 'next/font/google'
 import { cookies } from 'next/headers'
 
 import { TRPCReactProvider } from '~/trpc/react'
-import DefaultLayout from './_components/Layout/DefaultLayout'
-import UnauthenticatedLayout from './_components/Layout/UnauthenticatedLayout'
+import DefaultLayout from './_components/layout/DefaultLayout'
+import UnauthenticatedLayout from './_components/layout/UnauthenticatedLayout'
 import { getServerAuthSession } from '~/server/auth'
-import NextAuthProvider from './_components/Auth/NextAuthProvider'
+import NextAuthProvider from './_components/auth/NextAuthProvider'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -28,7 +28,7 @@ export default async function RootLayout({
   const isAuthenticated = !!session?.user
 
   return (
-    <html lang="en" className="h-full bg-gray-900">
+    <html lang="en" className="bg-gray-900 h-full">
       <body className={`h-full font-sans ${inter.variable}`}>
         <NextAuthProvider>
           <TRPCReactProvider cookies={cookies().toString()}>
