@@ -9,6 +9,8 @@ various components.
   - [How to run the project](#how-to-run-the-project)
   - [User seed and login](#user-seed-and-login)
   - [Seeing data in the DB](#seeing-data-in-the-db)
+- [Deployment](#deployment)
+  - [Vercel](#vercel)
 - [Documentation](#documentation)
 
 ## Introduction
@@ -42,6 +44,12 @@ visit: [Next.js Documentation](https://nextjs.org/docs/pages/building-your-appli
 ### Seeing data in the DB
 
 Just run `npx prisma studio` and it's available on `http://localhost:5555`
+
+## Deployment
+
+### Vercel
+
+App is running on [https://visu-plan.vercel.app/](https://visu-plan.vercel.app/). Every commit to main branch will deploy a new version.
 
 ## Documentation
 
