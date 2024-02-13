@@ -80,7 +80,7 @@ export const FormActionButton = <TFormValues extends FieldValues>({
   return (
     <div className="flex w-full justify-between gap-10">
       {onDelete && (
-        <Button variant="link" color="danger" onClick={onDelete}>
+        <Button variant="outlined" color="danger" onClick={onDelete}>
           {onDeleteLabel ?? 'Delete'}
         </Button>
       )}
@@ -90,11 +90,7 @@ export const FormActionButton = <TFormValues extends FieldValues>({
         }`}
       >
         {onClose && (
-          <Button
-            onClick={onClose}
-            variant={onDelete ? 'outlined' : 'link'}
-            color="neutral"
-          >
+          <Button onClick={onClose} variant={'outlined'} color="neutral">
             Cancel
           </Button>
         )}
