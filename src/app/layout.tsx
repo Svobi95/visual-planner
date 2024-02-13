@@ -7,7 +7,7 @@ import { TRPCReactProvider } from '~/trpc/react'
 import DefaultLayout from './_components/layout/DefaultLayout'
 import UnauthenticatedLayout from './_components/layout/UnauthenticatedLayout'
 import { getServerAuthSession } from '~/server/auth'
-import NextAuthProvider from './_components/auth/NextAuthProvider'
+import NextAuthProvider from './_components/authtemp/NextAuthProvider'
 
 const inter = Inter({
   subsets: ['latin'],

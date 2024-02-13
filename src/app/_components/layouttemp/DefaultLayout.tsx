@@ -2,8 +2,6 @@
 
 import Navbar from './Navbar'
 
-// test
-
 const DefaultLayout: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
