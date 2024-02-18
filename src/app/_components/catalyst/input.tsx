@@ -7,38 +7,21 @@ import { forwardRef } from 'react'
 import Label from '../elements/form/Label'
 import { FormErrorMessage } from '../elements/form/FormErrorMessage'
 import { FormTextHelper } from '../elements/form/FormTextHelper'
-import {
-  type FieldValues,
-  type Control,
-  type UseFormRegister,
-  type PathValue,
-  type FieldPath,
-  Controller,
-} from 'react-hook-form'
+import { type FieldValues, type FieldPath, Controller } from 'react-hook-form'
 import { cn } from '~/utils/common-utils'
 
 const dateTypes = ['date', 'datetime-local', 'month', 'time', 'week']
-type DateType = (typeof dateTypes)[number]
 
 export type TextInputProps<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
-> = {
+> = HeadlessInputProps & {
   name: TName
-  type?:
-    | 'email'
-    | 'number'
-    | 'password'
-    | 'search'
-    | 'tel'
-    | 'text'
-    | 'url'
-    | DateType
   label?: string | React.ReactNode
   error?: string | undefined
   helperText?: string
   isHorizontalLayout?: boolean
-} & HeadlessInputProps
+}
 
 export const Input = forwardRef<HTMLInputElement, TextInputProps>(
   function Input(
@@ -141,7 +124,7 @@ export const Input = forwardRef<HTMLInputElement, TextInputProps>(
   },
 )
 
-export const InputControlled = forwardRef(
+const InputControlled = forwardRef(
   <TFieldValues extends FieldValues = FieldValues>(
     {
       name,
@@ -164,6 +147,7 @@ export const InputControlled = forwardRef(
               {...rest}
               name={name}
               label={label}
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
               value={value ?? ''}
               error={error ? error.message : undefined}
               disabled={disabled}
@@ -180,3 +164,7 @@ export const InputControlled = forwardRef(
     )
   },
 )
+
+InputControlled.displayName = 'InputControlled'
+
+export default InputControlled

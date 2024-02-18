@@ -1,6 +1,6 @@
 'use client'
 
-import { Project, ProjectStatus } from '@prisma/client'
+import { type Project, ProjectStatus } from '@prisma/client'
 import { Text } from '../catalyst/text'
 import { Icon } from '../elements/Icon'
 import {

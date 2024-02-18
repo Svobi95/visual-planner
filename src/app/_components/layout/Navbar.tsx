@@ -32,9 +32,9 @@ const Navbar = () => {
     const split = userName.split(' ')
     let result = ''
 
-    for (let i = 0; i < split.length; i++) {
-      if (split[i]?.length) {
-        result += split[i]![0]!.toUpperCase()
+    for (const name of split) {
+      if (name.length) {
+        result += name[0]!.toUpperCase()
       }
     }
 

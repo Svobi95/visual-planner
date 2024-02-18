@@ -10,7 +10,7 @@ import { type SubmitHandler, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '~/app/_components/catalyst/button'
-import { InputControlled } from '~/app/_components/catalyst/input'
+import InputControlled from '~/app/_components/catalyst/input'
 
 const formSchema = z.object({
   email: z.string().email(),

@@ -203,7 +203,7 @@ export const Button = React.forwardRef(function Button(
   }: ButtonProps,
   ref: React.ForwardedRef<HTMLElement>,
 ) {
-  let classes = clsx(
+  const classes = clsx(
     className,
     styles.base,
     outline

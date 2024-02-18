@@ -8,14 +8,14 @@ import {
 } from '../catalyst/dialog'
 import { Button } from '../catalyst/button'
 import Form from '../elements/form/Form'
-import { SubmitHandler, useForm } from 'react-hook-form'
+import { type SubmitHandler, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { api } from '~/trpc/react'
-import { InputControlled } from '../catalyst/input'
+import InputControlled from '../catalyst/input'
 import { Strong, Text } from '../catalyst/text'
 import { useRouter } from 'next/navigation'
-import { Project } from '@prisma/client'
+import { type Project } from '@prisma/client'
 
 interface ProjectModalProps {
   onCreated: (newProject: Project) => void
@@ -43,7 +43,7 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ onCreated, onClose }) => {
 
   const createProjectMutation = api.project.create.useMutation({
     onSuccess: (data) => {
-      apiUtils.project.invalidate()
+      void apiUtils.project.invalidate()
       router.refresh()
       onCreated(data)
     },
