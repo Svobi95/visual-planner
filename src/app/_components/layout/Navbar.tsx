@@ -1,100 +1,93 @@
-import { Fragment } from 'react'
-import { Menu, Transition } from '@headlessui/react'
-import { BellIcon, UserCircleIcon } from '@heroicons/react/24/outline'
-import { signOut } from 'next-auth/react'
-import Logo from '~/assets/icons/logo-small.svg'
+'use client'
 
-function classNames(...classes: string[]) {
-  return classes.filter(Boolean).join(' ')
-}
+import { Menu } from '@headlessui/react'
+import {
+  HomeIcon,
+  PuzzlePieceIcon,
+  RectangleGroupIcon,
+  WrenchScrewdriverIcon,
+} from '@heroicons/react/24/outline'
+import { signOut, useSession } from 'next-auth/react'
+import Logo from '~/assets/icons/logo-small.svg'
+import { Avatar } from '../catalyst/avatar'
+import {
+  Dropdown,
+  DropdownButton,
+  DropdownItem,
+  DropdownMenu,
+} from '../catalyst/dropdown'
 
 const Navbar = () => {
+  const session = useSession()
+
   const handleSignOut = async () => {
     await signOut()
   }
 
+  const getUserInitials = () => {
+    const userName = session?.data?.user.name
+
+    if (!userName) return 'U'
+
+    const split = userName.split(' ')
+    let result = ''
+
+    for (let i = 0; i < split.length; i++) {
+      if (split[i]?.length) {
+        result += split[i]![0]!.toUpperCase()
+      }
+    }
+
+    return result
+  }
+
   return (
     <>
-      <div className="ring-white/5 mx-auto px-4 ring-1 sm:px-6 lg:px-8">
-        <div className="flex h-16 justify-between">
-          <div className="flex">
-            <div className="flex flex-shrink-0 items-center">
+      <div className="mx-auto bg-background-secondary-default px-4 ring-1 ring-white/5 sm:px-6 lg:px-8">
+        <div className="flex h-14 items-center justify-between">
+          <div className="flex h-6 flex-shrink-0 items-center">
+            <div className="relative h-6 w-6">
               <Logo />
             </div>
+            <span className="text-core-purple-default">Visu plan</span>
           </div>
           <div className="flex items-center">
-            <div className="ml-4 flex flex-shrink-0 items-center">
-              <button
-                type="button"
-                className="bg-gray-800 relative rounded-full p-1"
-              >
-                <span className="absolute -inset-1.5" />
-                <span className="sr-only">Notifikace</span>
-                <BellIcon className="h-6 w-6" aria-hidden="true" />
-              </button>
+            <div className="ml-4 flex flex-shrink-0 items-center gap-4">
+              <div className="flex flex-shrink-0 items-center">
+                <div className="h-8 w-8 rounded bg-core-purple-light p-2 dark:bg-core-purple-default">
+                  <HomeIcon />
+                </div>
+                <div className="h-8 w-8 rounded p-2">
+                  <PuzzlePieceIcon />
+                </div>
+                <div className="h-8 w-8 rounded p-2">
+                  <RectangleGroupIcon />
+                </div>
+                <div className="h-8 w-8 rounded p-2">
+                  <WrenchScrewdriverIcon />
+                </div>
+              </div>
 
               {/* Profile dropdown */}
-              <Menu as="div" className="relative ml-3">
-                <div>
-                  <Menu.Button className="bg-gray-800 relative flex rounded-full text-sm">
-                    <span className="absolute -inset-1.5" />
-                    <span className="sr-only">Open user menu</span>
-                    <UserCircleIcon className="h-8 w-8" />
-                  </Menu.Button>
-                </div>
-                <Transition
-                  as={Fragment}
-                  enter="transition ease-out duration-100"
-                  enterFrom="transform opacity-0 scale-95"
-                  enterTo="transform opacity-100 scale-100"
-                  leave="transition ease-in duration-75"
-                  leaveFrom="transform opacity-100 scale-100"
-                  leaveTo="transform opacity-0 scale-95"
-                >
-                  <Menu.Items className="bg-white ring-black absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md py-1 shadow-lg ring-1 ring-opacity-5 focus:outline-none">
-                    <Menu.Item>
-                      {({ active }) => (
-                        <a
-                          href="#"
-                          className={classNames(
-                            active ? 'bg-gray-100' : '',
-                            'text-gray-700 block px-4 py-2 text-sm',
-                          )}
-                        >
-                          Profil
-                        </a>
-                      )}
-                    </Menu.Item>
-                    <Menu.Item>
-                      {({ active }) => (
-                        <a
-                          href="#"
-                          className={classNames(
-                            active ? 'bg-gray-100' : '',
-                            'text-gray-700 block px-4 py-2 text-sm',
-                          )}
-                        >
-                          Nastavení
-                        </a>
-                      )}
-                    </Menu.Item>
-                    <Menu.Item>
-                      {({ active }) => (
-                        <a
-                          onClick={handleSignOut}
-                          href="#"
-                          className={classNames(
-                            active ? 'bg-gray-100' : '',
-                            'text-gray-700 block px-4 py-2 text-sm',
-                          )}
-                        >
-                          Odhlásit
-                        </a>
-                      )}
-                    </Menu.Item>
-                  </Menu.Items>
-                </Transition>
-              </Menu>
+              <Dropdown>
+                <DropdownButton plain aria-label="More options">
+                  <div>
+                    <Menu.Button className="relative flex">
+                      <span className="sr-only">Open user menu</span>
+                      <Avatar
+                        className="size-8 rounded bg-core-purple-dark text-white"
+                        initials={getUserInitials()}
+                        square
+                      />
+                    </Menu.Button>
+                  </div>
+                </DropdownButton>
+                <DropdownMenu anchor="bottom start">
+                  <DropdownItem>Profile</DropdownItem>
+                  <DropdownItem>Settings</DropdownItem>
+                  <DropdownItem onClick={handleSignOut}>Sign out</DropdownItem>
+                </DropdownMenu>
+              </Dropdown>
             </div>
           </div>
         </div>

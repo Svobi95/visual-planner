@@ -8,6 +8,7 @@ import DefaultLayout from './_components/layout/DefaultLayout'
 import UnauthenticatedLayout from './_components/layout/UnauthenticatedLayout'
 import { getServerAuthSession } from '~/server/auth'
 import NextAuthProvider from './_components/auth/NextAuthProvider'
+import SystemThemeProvider from './_components/layout/SystemThemeProvider'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -28,18 +29,22 @@ export default async function RootLayout({
   const isAuthenticated = !!session?.user
 
   return (
-    <html lang="en" className="bg-gray-900 h-full">
-      <body className={`h-full font-sans ${inter.variable}`}>
-        <NextAuthProvider>
-          <TRPCReactProvider cookies={cookies().toString()}>
-            {isAuthenticated ? (
-              <DefaultLayout>{children}</DefaultLayout>
-            ) : (
-              <UnauthenticatedLayout>{children}</UnauthenticatedLayout>
-            )}
-          </TRPCReactProvider>
-        </NextAuthProvider>
-      </body>
+    <html lang="en" className="h-full" style={{ overflowY: 'auto' }}>
+      <SystemThemeProvider>
+        <body
+          className={`h-full font-sans ${inter.variable} bg-background-secondary-default text-content-primary`}
+        >
+          <NextAuthProvider>
+            <TRPCReactProvider cookies={cookies().toString()}>
+              {isAuthenticated ? (
+                <DefaultLayout>{children}</DefaultLayout>
+              ) : (
+                <UnauthenticatedLayout>{children}</UnauthenticatedLayout>
+              )}
+            </TRPCReactProvider>
+          </NextAuthProvider>
+        </body>
+      </SystemThemeProvider>
     </html>
   )
 }

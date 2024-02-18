@@ -1,10 +1,12 @@
 import { type Config } from 'tailwindcss'
 import { fontFamily } from 'tailwindcss/defaultTheme'
+import colors from 'tailwindcss/colors'
 
 export default {
   content: ['./src/**/*.tsx'],
   theme: {
     colors: {
+      ...colors,
       content: {
         primary: 'rgb(var(--content-primary) / <alpha-value> )',
         secondary: 'rgb(var(--content-secondary) / <alpha-value> )',
@@ -21,19 +23,9 @@ export default {
       },
       core: {
         purple: {
+          default: 'rgb(var(--core-purple) / <alpha-value> )',
           dark: 'rgb(var(--core-purple-dark) / <alpha-value> )',
-        },
-      },
-      button: {
-        primary: {
-          bg: 'rgb(var(--button-bg-primary) / <alpha-value> )',
-          hover: 'rgb(var(--button-bg-primary-hover) / <alpha-value> )',
-          border: 'rgb(var(--button-border-primary) / <alpha-value> )',
-        },
-        outlined: {
-          bg: 'rgb(var(--bg-primary-default) / <alpha-value> )',
-          hover: 'var(--button-bg-outlined-hover)',
-          border: 'rgb(var(--border-primary) / <alpha-value> )',
+          light: 'rgb(var(--core-purple-light) / <alpha-value> )',
         },
       },
       background: {

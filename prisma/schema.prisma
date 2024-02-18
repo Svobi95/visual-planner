@@ -66,9 +66,12 @@ model VerificationToken {
 }
 
 model Project {
-    id          String @id @default(cuid())
-    name        String @unique
+    id          String        @id @default(cuid())
+    name        String        @unique
     description String
+    status      ProjectStatus @default(Draft)
+    note        String?
+    createdAt   DateTime      @default(now())
 
     planDefinitions PlanDefinition[]
 }
@@ -567,6 +570,13 @@ model CustomPropertyListOption {
 // =======
 // ENUMS
 // =======
+
+enum ProjectStatus {
+    Draft
+    ToApprove
+    InProgress
+    Done
+}
 
 enum InventoryTrackingMethod {
     Serialized

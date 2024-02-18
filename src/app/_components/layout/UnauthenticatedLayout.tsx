@@ -4,7 +4,7 @@ const UnauthenticatedLayout: React.FC<{ children: React.ReactNode }> = ({
   return (
     <>
       <div className="h-full">
-        <main className="h-full text-white">{children}</main>
+        <main className="h-full">{children}</main>
       </div>
     </>
   )

@@ -9,8 +9,8 @@ import Form from '~/app/_components/elements/form/Form'
 import { type SubmitHandler, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { TextFieldControlled } from '~/app/_components/elements/form/TextField'
-import Button from '~/app/_components/elements/Button'
+import { Button } from '~/app/_components/catalyst/button'
+import { InputControlled } from '~/app/_components/catalyst/input'
 
 const formSchema = z.object({
   email: z.string().email(),
@@ -41,16 +41,19 @@ export default function Example() {
 
   const onSubmit: SubmitHandler<FormValues> = async (values) => {
     setIsLogginIn(true)
-    const result = await signIn('credentials', {
-      email: values.email,
-      password: values.password,
-      redirect: false,
-    })
 
-    if (result?.ok) {
+    try {
+      const result = await signIn('credentials', {
+        email: values.email,
+        password: values.password,
+        redirect: false,
+      })
+
+      if (!result?.ok) {
+        alert('Invalid credentials')
+      }
+    } finally {
       setIsLogginIn(false)
-    } else {
-      alert('Invalid credentials')
     }
   }
 
@@ -61,39 +64,38 @@ export default function Example() {
   return (
     <>
       <div className="flex min-h-full flex-1 flex-col items-center justify-center">
-        <div className="flex flex-col flex-col gap-12 rounded-2xl bg-background-primary-default p-14 md:w-[512px]">
-          <div className="mx-auto h-10 w-auto">
+        <div className="flex flex-col gap-12 rounded-2xl bg-background-primary-default p-14 md:w-[512px]">
+          <div className="mx-auto h-20 w-20">
             <Logo />
           </div>
-          <h2 className="mt-10 text-center text-2xl font-bold leading-9 tracking-tight text-core-purple-dark">
+          <h2 className="text-center text-2xl font-bold leading-9 tracking-tight text-core-purple-dark">
             Log in to your account
           </h2>
 
           <Form hideActionButtons methods={form} onSubmit={onSubmit}>
-            <TextFieldControlled
+            <InputControlled
               label="Email"
               name="email"
               autoComplete="email"
               placeholder="Enter your email"
               error={errors.email?.message}
             />
-            <TextFieldControlled
+            <InputControlled
               label="Password"
               name="password"
               autoComplete="password"
               placeholder="Password"
               error={errors.password?.message}
-              password
+              type="password"
             />
-            <div>
-              <Button
-                type="submit"
-                className="flex w-full justify-center"
-                loading={isLoggingIn}
-              >
-                Sign in
-              </Button>
-            </div>
+            <Button
+              type="submit"
+              className="flex w-full justify-center"
+              color="purple"
+              loading={isLoggingIn}
+            >
+              Sign in
+            </Button>
             <Button
               className="flex w-full justify-center"
               onClick={() =>
@@ -102,7 +104,7 @@ export default function Example() {
                   password: 'EMx@Z6yy@1760{1*',
                 })
               }
-              variant="outlined"
+              outline
               loading={isLoggingIn}
             >
               Test login as admin

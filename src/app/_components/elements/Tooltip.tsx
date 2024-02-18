@@ -1,3 +1,5 @@
+'use client'
+
 import {
   type ReactNode,
   useState,
@@ -279,7 +281,7 @@ const Tooltip: React.FC<TooltipProps> = ({
         tooltip.visible && content && (
           <div
             ref={tooltipRef}
-            className={`bg-background-tooltip text-white dark:text-gray-800 pointer-events-none fixed z-[99] max-w-xs transform rounded-lg p-3 shadow-lg ${
+            className={`bg-background-tooltip pointer-events-none fixed z-[99] max-w-xs transform rounded-lg p-3 text-white shadow-lg dark:text-gray-800 ${
               tooltip.x === 0 || tooltip.x === undefined
                 ? 'invisible'
                 : 'visible'

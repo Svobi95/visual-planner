@@ -8,10 +8,10 @@ const DefaultLayout: React.FC<{ children: React.ReactNode }> = ({
   return (
     <>
       <div className="h-full">
-        <div className="text-white h-full">
-          <Navbar />
-          <main className="text-white p-8">{children}</main>
-        </div>
+        <Navbar />
+        <main className="h-[calc(100%-56px)] bg-background-primary-default">
+          {children}
+        </main>
       </div>
     </>
   )
