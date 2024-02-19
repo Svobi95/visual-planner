@@ -1,6 +1,5 @@
 'use client'
 
-import { Menu } from '@headlessui/react'
 import {
   HomeIcon,
   PuzzlePieceIcon,
@@ -72,14 +71,12 @@ const Navbar = () => {
               <Dropdown>
                 <DropdownButton plain aria-label="More options">
                   <div>
-                    <Menu.Button className="relative flex">
-                      <span className="sr-only">Open user menu</span>
-                      <Avatar
-                        className="size-8 rounded bg-core-purple-dark text-white"
-                        initials={getUserInitials()}
-                        square
-                      />
-                    </Menu.Button>
+                    <span className="sr-only">Open user menu</span>
+                    <Avatar
+                      className="size-8 rounded bg-core-purple-dark text-white"
+                      initials={getUserInitials()}
+                      square
+                    />
                   </div>
                 </DropdownButton>
                 <DropdownMenu anchor="bottom start">

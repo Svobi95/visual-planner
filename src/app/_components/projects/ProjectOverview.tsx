@@ -19,16 +19,45 @@ import {
 import Card from '../elements/Card'
 import { Button } from '../catalyst/button'
 import { useRouter } from 'next/navigation'
+import ProjectStatusBadge from './ProjectStatusBadge'
+import EditProjectModal from './EditProjectModal'
+import { useState } from 'react'
+import DeleteProjectModal from './DeleteProjectModal'
+import { api } from '~/trpc/react'
 
 interface ProjectOverviewProps {
   project: Project
 }
 const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
+  const [isEditModalVisible, setIsEditModalVisible] = useState(false)
+  const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false)
   const router = useRouter()
+  const apiUtils = api.useUtils()
+
+  const updateStatusMutation = api.project.updateStatus.useMutation({
+    onSuccess: () => {
+      void apiUtils.project.invalidate()
+      router.refresh()
+    },
+  })
 
   const handleBackToProjects = () => {
     router.push('/projects')
   }
+
+  const handleProjectUpdated = () => {
+    setIsEditModalVisible(false)
+  }
+  const handleProjectDeleted = () => {
+    setIsEditModalVisible(false)
+
+    router.push('/projects')
+  }
+
+  const handleUpdateStatus = (status: ProjectStatus) => {
+    updateStatusMutation.mutate({ status, id: project.id })
+  }
+
   return (
     <div className="flex h-full flex-col">
       <div className="flex flex-row justify-between  pb-6">
@@ -36,19 +65,41 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
           <Icon size="md">
             <ArrowLeftIcon onClick={handleBackToProjects} />
           </Icon>
-          <Text className="!sm:text-2xl text-xl">#XX {project.name}</Text>
+          <Text className="!sm:text-2xl text-xl">
+            #{project.visibleId} {project.name}
+          </Text>
           <Dropdown>
             <DropdownButton plain aria-label="More options">
-              {project.status}
-              <Icon size="md">
-                <ChevronRightIcon />
-              </Icon>
+              <ProjectStatusBadge
+                status={project.status}
+                icon={
+                  <Icon size="md">
+                    <ChevronRightIcon />
+                  </Icon>
+                }
+              />
             </DropdownButton>
             <DropdownMenu anchor="right start">
-              <DropdownItem>{ProjectStatus.Draft}</DropdownItem>
-              <DropdownItem>{ProjectStatus.ToApprove}</DropdownItem>
-              <DropdownItem>{ProjectStatus.InProgress}</DropdownItem>
-              <DropdownItem>{ProjectStatus.Done}</DropdownItem>
+              <DropdownItem
+                onClick={() => handleUpdateStatus(ProjectStatus.Draft)}
+              >
+                {ProjectStatus.Draft}
+              </DropdownItem>
+              <DropdownItem
+                onClick={() => handleUpdateStatus(ProjectStatus.ToApprove)}
+              >
+                {ProjectStatus.ToApprove}
+              </DropdownItem>
+              <DropdownItem
+                onClick={() => handleUpdateStatus(ProjectStatus.InProgress)}
+              >
+                {ProjectStatus.InProgress}
+              </DropdownItem>
+              <DropdownItem
+                onClick={() => handleUpdateStatus(ProjectStatus.Done)}
+              >
+                {ProjectStatus.Done}
+              </DropdownItem>
             </DropdownMenu>
           </Dropdown>
         </div>
@@ -59,7 +110,9 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
             <ChevronDownIcon />
           </DropdownButton>
           <DropdownMenu anchor="bottom end">
-            <DropdownItem>Delete</DropdownItem>
+            <DropdownItem onClick={() => setIsDeleteModalVisible(true)}>
+              Delete
+            </DropdownItem>
           </DropdownMenu>
         </Dropdown>
       </div>
@@ -94,15 +147,44 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
             title={project.name}
             className="h-full"
             titleSuffix={
-              <div className="rounded bg-background-primary-default p-2 text-content-secondary">
+              <div
+                className="rounded bg-background-primary-default p-2 text-content-secondary"
+                onClick={() => setIsEditModalVisible(true)}
+              >
                 <Icon size={'md'}>
                   <PencilIcon />
                 </Icon>
               </div>
             }
-          ></Card>
+          >
+            <div className="p-4">
+              <Text className="font-medium">
+                Created {project.createdAt.toLocaleDateString()}
+              </Text>
+              <Text className="mt-6 font-medium text-content-secondary">
+                {project.description}
+              </Text>
+            </div>
+          </Card>
         </div>
       </div>
+
+      {isEditModalVisible && (
+        <EditProjectModal
+          data={project}
+          onClose={() => setIsEditModalVisible(false)}
+          onUpdated={handleProjectUpdated}
+        />
+      )}
+
+      {isDeleteModalVisible && (
+        <DeleteProjectModal
+          onCancel={() => setIsDeleteModalVisible(false)}
+          onDeleted={handleProjectDeleted}
+          projectId={project.id}
+          projectName={project.name}
+        />
+      )}
     </div>
   )
 }

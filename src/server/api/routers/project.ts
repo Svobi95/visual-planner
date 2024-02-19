@@ -1,7 +1,10 @@
 import { createTRPCRouter, publicProcedure } from '../trpc'
 import {
   createProjectSchema,
+  deleteProjectSchema,
   getSingleProjectSchema,
+  updateProjectSchema,
+  updateProjectStatusSchema,
 } from '~/validation/project'
 
 export const projectRouter = createTRPCRouter({
@@ -16,8 +19,9 @@ export const projectRouter = createTRPCRouter({
     }),
   getAll: publicProcedure.query(async ({ ctx }) => {
     const projects = await ctx.db.project.findMany()
+    const projectsCount = await ctx.db.project.count()
 
-    return projects
+    return { data: projects, count: projectsCount }
   }),
   create: publicProcedure
     .input(createProjectSchema)
@@ -27,9 +31,42 @@ export const projectRouter = createTRPCRouter({
           name: input.name,
           note: input.note,
           description: '',
+          visibleId: Math.floor(Math.random() * 90000) + 10000,
         },
       })
 
       return newProject
+    }),
+  update: publicProcedure
+    .input(updateProjectSchema)
+    .mutation(async ({ ctx, input }) => {
+      const updatedProject = await ctx.db.project.update({
+        where: { id: input.id },
+        data: {
+          name: input.name,
+          description: input.description,
+        },
+      })
+
+      return updatedProject
+    }),
+  updateStatus: publicProcedure
+    .input(updateProjectStatusSchema)
+    .mutation(async ({ ctx, input }) => {
+      const updatedProject = await ctx.db.project.update({
+        where: { id: input.id },
+        data: {
+          status: input.status,
+        },
+      })
+
+      return updatedProject
+    }),
+  delete: publicProcedure
+    .input(deleteProjectSchema)
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db.project.delete({ where: { id: input.id } })
+
+      return 'Success'
     }),
 })

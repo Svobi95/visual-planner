@@ -36,12 +36,7 @@ export function Strong({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<'strong'>) {
-  return (
-    <strong
-      {...props}
-      className={clsx(className, 'font-medium text-zinc-950 dark:text-white')}
-    />
-  )
+  return <strong {...props} className={clsx(className, 'font-medium')} />
 }
 
 export function Code({

@@ -5,7 +5,6 @@ import {
   type SwitchProps as HeadlessSwitchProps,
 } from '@headlessui/react'
 import { clsx } from 'clsx'
-import type React from 'react'
 
 export function SwitchGroup({
   className,

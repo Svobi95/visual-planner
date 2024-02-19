@@ -11,7 +11,6 @@ import {
   type LegendProps as HeadlessLegendProps,
 } from '@headlessui/react'
 import clsx from 'clsx'
-import type React from 'react'
 
 export function Fieldset({
   className,
