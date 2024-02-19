@@ -14,11 +14,11 @@ const ProjectStatusBadge: React.FC<ProjectStatusBadgeProps> = ({
     case 'Draft':
       return <Badge color="zinc">Draft {icon && <>{icon}</>}</Badge>
     case 'ToApprove':
-      return <Badge color="orange">To Approve</Badge>
+      return <Badge color="orange">To Approve {icon && <>{icon}</>}</Badge>
     case 'InProgress':
-      return <Badge color="indigo">In Progress</Badge>
+      return <Badge color="indigo">In Progress {icon && <>{icon}</>}</Badge>
     case 'Done':
-      return <Badge color="emerald">Done</Badge>
+      return <Badge color="emerald">Done {icon && <>{icon}</>}</Badge>
 
     default:
       break
