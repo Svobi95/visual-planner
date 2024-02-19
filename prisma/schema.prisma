@@ -82,10 +82,12 @@ model Project {
 // =======
 
 model PlanDefinition {
-    id         String  @id @default(cuid())
+    id           String   @id @default(cuid())
+    name         String
+    lastEditedAt DateTime @default(now())
     // This could be used to connect this entity with an external system.
-    externalId String?
-    projectId  String
+    externalId   String?
+    projectId    String
 
     project                  Project                    @relation(fields: [projectId], references: [id], onDelete: Cascade)
     transformationDefintions TransformationDefinition[]

@@ -18,7 +18,13 @@ export const projectRouter = createTRPCRouter({
       return project
     }),
   getAll: publicProcedure.query(async ({ ctx }) => {
-    const projects = await ctx.db.project.findMany()
+    const projects = await ctx.db.project.findMany({
+      orderBy: [
+        {
+          name: 'asc',
+        },
+      ],
+    })
     const projectsCount = await ctx.db.project.count()
 
     return { data: projects, count: projectsCount }

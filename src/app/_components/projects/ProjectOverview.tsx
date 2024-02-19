@@ -1,6 +1,10 @@
 'use client'
 
-import { type Project, ProjectStatus } from '@prisma/client'
+import {
+  type Project,
+  ProjectStatus,
+  type PlanDefinition,
+} from '@prisma/client'
 import { Text } from '../catalyst/text'
 import { Icon } from '../elements/Icon'
 import {
@@ -9,6 +13,7 @@ import {
   ChevronRightIcon,
   PencilIcon,
   PlusIcon,
+  TrashIcon,
 } from '@heroicons/react/16/solid'
 import {
   Dropdown,
@@ -24,6 +29,8 @@ import EditProjectModal from './EditProjectModal'
 import { useState } from 'react'
 import DeleteProjectModal from './DeleteProjectModal'
 import { api } from '~/trpc/react'
+import PlansInProjectList from '../plans/PlansInProjectList'
+import AddPlanModal from '../plans/AddPlanModal'
 
 interface ProjectOverviewProps {
   project: Project
@@ -31,8 +38,13 @@ interface ProjectOverviewProps {
 const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
   const [isEditModalVisible, setIsEditModalVisible] = useState(false)
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false)
+  const [isAddPlanModalVisible, setIsAddPlanModalVisible] = useState(false)
   const router = useRouter()
   const apiUtils = api.useUtils()
+
+  const { data: plans } = api.plan.getAllInProject.useQuery({
+    projectId: project.id,
+  })
 
   const updateStatusMutation = api.project.updateStatus.useMutation({
     onSuccess: () => {
@@ -58,9 +70,14 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
     updateStatusMutation.mutate({ status, id: project.id })
   }
 
+  const handlePlanCreated = (plan: PlanDefinition) => {
+    setIsAddPlanModalVisible(false)
+    router.push(`/plans/${plan.id}`)
+  }
+
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-row justify-between  pb-6">
+      <div className="flex flex-row justify-between pb-6">
         <div className="flex items-center gap-4">
           <Icon size="md">
             <ArrowLeftIcon onClick={handleBackToProjects} />
@@ -105,13 +122,16 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
         </div>
 
         <Dropdown>
-          <DropdownButton plain aria-label="More options">
+          <DropdownButton color="light" aria-label="More options">
             Options
             <ChevronDownIcon />
           </DropdownButton>
           <DropdownMenu anchor="bottom end">
             <DropdownItem onClick={() => setIsDeleteModalVisible(true)}>
-              Delete
+              <Icon size="md">
+                <TrashIcon />
+              </Icon>
+              <span className="ml-2">Delete</span>
             </DropdownItem>
           </DropdownMenu>
         </Dropdown>
@@ -122,7 +142,10 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
             title="Plans"
             titleSuffix={
               <>
-                <Button color="purple">
+                <Button
+                  color="purple"
+                  onClick={() => setIsAddPlanModalVisible(true)}
+                >
                   <Icon size={'md'}>
                     <PlusIcon />
                   </Icon>
@@ -130,7 +153,9 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
                 </Button>
               </>
             }
-          ></Card>
+          >
+            <PlansInProjectList plans={plans ?? []} />
+          </Card>
           <Card
             title="Plan executions"
             titleSuffix={
@@ -183,6 +208,14 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
           onDeleted={handleProjectDeleted}
           projectId={project.id}
           projectName={project.name}
+        />
+      )}
+
+      {isAddPlanModalVisible && (
+        <AddPlanModal
+          projectId={project.id}
+          onCreated={handlePlanCreated}
+          onClose={() => setIsAddPlanModalVisible(false)}
         />
       )}
     </div>

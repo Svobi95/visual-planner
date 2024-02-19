@@ -1,0 +1,132 @@
+'use client'
+
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogTitle,
+} from '../catalyst/dialog'
+import { Button } from '../catalyst/button'
+import Form from '../elements/form/Form'
+import { type SubmitHandler, useForm } from 'react-hook-form'
+import { z } from 'zod'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { api } from '~/trpc/react'
+import InputControlled from '../catalyst/input'
+import { Strong, Text } from '../catalyst/text'
+import { useRouter } from 'next/navigation'
+import { type PlanDefinition } from '@prisma/client'
+import { Radio, RadioField, RadioGroup } from '../catalyst/radio'
+import SelectControlled from '../catalyst/select'
+import { Label } from '../catalyst/fieldset'
+
+interface AddPlanModalProps {
+  projectId: string
+  onCreated: (newPlan: PlanDefinition) => void
+  onClose: () => void
+}
+
+const formSchema = z.object({
+  name: z.string(),
+  planId: z.string().optional(),
+})
+type FormValues = z.infer<typeof formSchema>
+
+const AddPlanModal: React.FC<AddPlanModalProps> = ({
+  projectId,
+  onCreated,
+  onClose,
+}) => {
+  const apiUtils = api.useUtils()
+  const router = useRouter()
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      name: '',
+      planId: '',
+    },
+    mode: 'onChange',
+  })
+
+  const createPlanMutation = api.plan.create.useMutation({
+    onSuccess: (data) => {
+      void apiUtils.project.invalidate()
+      router.refresh()
+      onCreated(data)
+    },
+  })
+
+  const onSubmit: SubmitHandler<FormValues> = async ({ name }) => {
+    createPlanMutation.mutate({ name, projectId })
+  }
+
+  const {
+    formState: { errors },
+  } = form
+
+  return (
+    <Dialog open onClose={onClose}>
+      <Form hideActionButtons methods={form} onSubmit={onSubmit}>
+        <DialogTitle>
+          <Text>
+            <Strong className="text-2xl text-core-purple-dark dark:text-core-purple-default">
+              Add plan
+            </Strong>
+          </Text>
+        </DialogTitle>
+        <DialogBody>
+          <RadioGroup defaultValue="createNew" className="flex flex-col gap-6">
+            <div className="flex flex-col gap-4">
+              <RadioField>
+                <Radio value="createNew" />
+                <Label>Create new</Label>
+              </RadioField>
+              <InputControlled
+                label="Name"
+                name="name"
+                placeholder="Enter plan name..."
+                error={errors.name?.message}
+              />
+            </div>
+            <div className="flex flex-col gap-4">
+              <RadioField>
+                <Radio
+                  value="selectExisting"
+                  title="Select from existing"
+                  disabled
+                />
+                <Label>Select from existing</Label>
+              </RadioField>
+
+              <SelectControlled
+                name="planId"
+                error={errors.planId?.message}
+                disabled
+              />
+            </div>
+          </RadioGroup>
+        </DialogBody>
+
+        <DialogActions>
+          <Button
+            plain
+            onClick={() => onClose()}
+            loading={createPlanMutation.isLoading}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            color="purple"
+            loading={createPlanMutation.isLoading}
+          >
+            Add
+          </Button>
+        </DialogActions>
+      </Form>
+    </Dialog>
+  )
+}
+
+export default AddPlanModal
