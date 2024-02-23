@@ -15,9 +15,42 @@ import {
   DropdownItem,
   DropdownMenu,
 } from '../catalyst/dropdown'
+import { usePathname, useRouter } from 'next/navigation'
+import { cn } from '~/utils/common-utils'
+
+interface MenuIcon {
+  name: string
+  url: string
+  icon: React.ReactNode
+}
+
+const MENU_ICONS: MenuIcon[] = [
+  {
+    name: 'home',
+    url: '/',
+    icon: <HomeIcon />,
+  },
+  {
+    name: 'templates',
+    url: '/', //'/templates', TODO: uncomment when templates are implemented
+    icon: <PuzzlePieceIcon />,
+  },
+  {
+    name: 'projects',
+    url: '/projects',
+    icon: <RectangleGroupIcon />,
+  },
+  {
+    name: 'stations',
+    url: '/stations',
+    icon: <WrenchScrewdriverIcon />,
+  },
+]
 
 const Navbar = () => {
   const session = useSession()
+  const path = usePathname()
+  const router = useRouter()
 
   const handleSignOut = async () => {
     await signOut()
@@ -40,6 +73,22 @@ const Navbar = () => {
     return result
   }
 
+  const isMenuIconActive = (name: string) => {
+    switch (name) {
+      case 'home':
+        return path === '/'
+      case 'templates':
+        return path.startsWith('/templates')
+      case 'stations':
+        return path.startsWith('/stations')
+      case 'projects':
+        return path.startsWith('/projects')
+
+      default:
+        return false
+    }
+  }
+
   return (
     <>
       <div className="mx-auto bg-background-secondary-default px-4 ring-1 ring-white/5 sm:px-6 lg:px-8">
@@ -53,18 +102,21 @@ const Navbar = () => {
           <div className="flex items-center">
             <div className="ml-4 flex flex-shrink-0 items-center gap-4">
               <div className="flex flex-shrink-0 items-center">
-                <div className="h-8 w-8 rounded bg-core-purple-light p-2 dark:bg-core-purple-default">
-                  <HomeIcon />
-                </div>
-                <div className="h-8 w-8 rounded p-2">
-                  <PuzzlePieceIcon />
-                </div>
-                <div className="h-8 w-8 rounded p-2">
-                  <RectangleGroupIcon />
-                </div>
-                <div className="h-8 w-8 rounded p-2">
-                  <WrenchScrewdriverIcon />
-                </div>
+                {MENU_ICONS.map((menuIcon) => (
+                  <div
+                    key={menuIcon.name}
+                    className={cn(
+                      'h-8 w-8 rounded p-2',
+                      isMenuIconActive(menuIcon.name)
+                        ? 'bg-core-purple-light dark:bg-core-purple-default '
+                        : null,
+                      'hover:bg-background-primary-default',
+                    )}
+                    onClick={() => router.push(menuIcon.url)}
+                  >
+                    {menuIcon.icon}
+                  </div>
+                ))}
               </div>
 
               {/* Profile dropdown */}
