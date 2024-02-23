@@ -19,7 +19,7 @@ various components.
 
 To run the project locally follow these steps:
 
-1. Create `.env` file in root folder and add there values from `.env.example`. You can also add `SKIP_ENV_VALIDATION=1` variable to skip validation.
+1. Create `.env` file in root folder and add there values from `.env.example`. You can also add `SKIP_ENV_VALIDATION=1` variable to skip validation. If you don't want to skip validation, you must generate `NEXTAUTH_SECRET` (see comment in `.env.example` above the `NEXTAUTH_SECRET` variable)
 2. Run `docker compose up` to start PostgreSQL Server database
 3. Run `npx prisma migrate dev` to update your local db.
 4. Run `npx prisma generate` to generate DB types.
