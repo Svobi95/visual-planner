@@ -35,7 +35,6 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false)
   const [isAddPlanModalVisible, setIsAddPlanModalVisible] = useState(false)
   const router = useRouter()
-  const apiUtils = api.useUtils()
 
   const { data: plans } = api.plan.getAllInProject.useQuery({
     projectId: project.id,
