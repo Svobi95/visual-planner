@@ -65,7 +65,7 @@ const EditProjectModal: React.FC<EditProjectModalProps> = ({
       <Form hideActionButtons methods={form} onSubmit={onSubmit}>
         <DialogTitle>
           <Text>
-            <Strong className="text-2xl text-core-purple-dark dark:text-core-purple-default">
+            <Strong className="text-2xl font-semibold text-core-purple-dark dark:text-core-purple-default">
               Edit project
             </Strong>
           </Text>
@@ -76,6 +76,7 @@ const EditProjectModal: React.FC<EditProjectModalProps> = ({
             name="name"
             placeholder="Enter project name..."
             error={errors.name?.message}
+            required
           />
           <TextAreaControlled
             label="Description"

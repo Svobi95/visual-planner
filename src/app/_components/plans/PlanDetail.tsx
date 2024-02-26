@@ -17,7 +17,6 @@ import { useRouter } from 'next/navigation'
 import { Text } from '../catalyst/text'
 import { useState } from 'react'
 import DeletePlanModal from './DeletePlanModal'
-import { Input } from '../catalyst/input'
 import { api } from '~/trpc/react'
 import { LoadingSpinner } from '../elements/LoadingSpinner'
 
@@ -57,12 +56,16 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
       <div className="flex flex-row justify-between pb-6">
         <div className="flex items-center gap-4">
           <Icon size="md">
-            <ArrowLeftIcon onClick={handleBackToProjectOverview} />
+            <ArrowLeftIcon
+              className=" text-content-secondary"
+              onClick={handleBackToProjectOverview}
+            />
           </Icon>
           {isEditingName ? (
             <>
-              <Input
+              <input
                 name="name"
+                className="!sm:text-2xl !border-0 bg-transparent p-0 text-xl text-content-primary !outline-none !ring-0 dark:text-content-primary"
                 value={updatedName}
                 onChange={(event) => setUpdatedName(event.target.value)}
                 onBlur={handleSaveNewName}
@@ -70,6 +73,11 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
                   if (event.key === 'Enter') {
                     handleSaveNewName()
                   }
+                }}
+                disabled={updatePlanMutation.isLoading}
+                autoFocus
+                onFocus={(e) => {
+                  e.target.select()
                 }}
               />
               {updatePlanMutation.isLoading && (

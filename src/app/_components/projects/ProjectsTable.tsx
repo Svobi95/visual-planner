@@ -17,20 +17,16 @@ import {
   PaginationPage,
   PaginationPrevious,
 } from '../catalyst/pagination'
-import {
-  Dropdown,
-  DropdownButton,
-  DropdownItem,
-  DropdownMenu,
-} from '../catalyst/dropdown'
-import { EllipsisHorizontalIcon } from '@heroicons/react/16/solid'
+
+import { EyeIcon, TrashIcon } from '@heroicons/react/16/solid'
 import { PlusIcon } from '@heroicons/react/16/solid'
 import { Button } from '../catalyst/button'
 import ProjectModal from './ProjectModal'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import ProjectStatusBadge from './ProjectStatusBadge'
 import DeleteProjectModal from './DeleteProjectModal'
+import ProjectStatus from './ProjectStatus'
+import { Icon } from '../elements/Icon'
 
 interface ProjectsTableProps {
   projects: Project[]
@@ -89,29 +85,25 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ projects, count }) => {
         <TableBody>
           {projects.map((project) => (
             <TableRow key={project.id}>
-              <TableCell className="font-medium">{project.name}</TableCell>
+              <TableCell
+                className="cursor-pointer font-medium"
+                onClick={() => handleViewProject(project)}
+              >
+                {project.name}
+              </TableCell>
               <TableCell>#{project.visibleId}</TableCell>
               <TableCell>{project.createdAt.toLocaleDateString()}</TableCell>
               <TableCell>
-                <ProjectStatusBadge status={project.status} />
+                <ProjectStatus project={project} />
               </TableCell>
               <TableCell>
-                <div className="-mx-3 -my-1.5 sm:-mx-2.5">
-                  <Dropdown>
-                    <DropdownButton plain aria-label="More options">
-                      <EllipsisHorizontalIcon />
-                    </DropdownButton>
-                    <DropdownMenu anchor="bottom end">
-                      <DropdownItem onClick={() => handleViewProject(project)}>
-                        View
-                      </DropdownItem>
-                      <DropdownItem
-                        onClick={() => handleDeleteProject(project)}
-                      >
-                        Delete
-                      </DropdownItem>
-                    </DropdownMenu>
-                  </Dropdown>
+                <div className="-mx-3 -my-1.5 flex gap-4 sm:-mx-2.5">
+                  <Icon size="md">
+                    <EyeIcon onClick={() => handleViewProject(project)} />
+                  </Icon>
+                  <Icon size="md">
+                    <TrashIcon onClick={() => handleDeleteProject(project)} />
+                  </Icon>
                 </div>
               </TableCell>
             </TableRow>

@@ -28,6 +28,11 @@ export default {
           light: 'rgb(var(--core-purple-light) / <alpha-value> )',
         },
       },
+      button: {
+        bg: {
+          primary: 'rgb(var(--button-bg-primary) / <alpha-value> )',
+        },
+      },
       background: {
         primary: {
           default: 'rgb(var(--bg-primary-default) / <alpha-value> )',

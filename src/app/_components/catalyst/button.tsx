@@ -163,7 +163,7 @@ const styles = {
       '[--btn-icon:theme(colors.violet.300)] data-[active]:[--btn-icon:theme(colors.violet.200)] data-[hover]:[--btn-icon:theme(colors.violet.200)]',
     ],
     purple: [
-      'text-white [--btn-hover-overlay:theme(colors.white/10%)] [--btn-bg:theme(colors.purple.500)] [--btn-border:theme(colors.purple.600/90%)]',
+      'text-white [--btn-hover-overlay:theme(colors.white/10%)] [--btn-bg:theme(colors.button.bg.primary)] [--btn-border:theme(colors.core.purple.default)]',
       '[--btn-icon:theme(colors.purple.300)] data-[active]:[--btn-icon:theme(colors.purple.200)] data-[hover]:[--btn-icon:theme(colors.purple.200)]',
     ],
     fuchsia: [
@@ -223,7 +223,7 @@ export const Button = React.forwardRef(function Button(
   return 'href' in props ? (
     <Link
       {...props}
-      className={classes}
+      className={clsx(classes, 'cursor-pointer')}
       ref={ref as React.ForwardedRef<HTMLAnchorElement>}
       onClick={handleOnClick}
     >
@@ -232,7 +232,7 @@ export const Button = React.forwardRef(function Button(
   ) : (
     <HeadlessButton
       {...props}
-      className={clsx(classes, 'cursor-default')}
+      className={clsx(classes, 'cursor-pointer')}
       ref={ref}
       onClick={handleOnClick}
     >
