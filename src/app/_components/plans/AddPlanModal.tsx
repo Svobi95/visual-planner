@@ -19,6 +19,7 @@ import { type PlanDefinition } from '@prisma/client'
 import { Radio, RadioField, RadioGroup } from '../catalyst/radio'
 import SelectControlled from '../catalyst/select'
 import { Label } from '../catalyst/fieldset'
+import { toast } from 'react-toastify'
 
 interface AddPlanModalProps {
   projectId: string
@@ -54,6 +55,11 @@ const AddPlanModal: React.FC<AddPlanModalProps> = ({
       void apiUtils.project.invalidate()
       router.refresh()
       onCreated(data)
+    },
+    onError: (error) => {
+      toast(error.message, {
+        type: 'error',
+      })
     },
   })
 

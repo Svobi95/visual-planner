@@ -19,6 +19,7 @@ import { useState } from 'react'
 import DeletePlanModal from './DeletePlanModal'
 import { api } from '~/trpc/react'
 import { LoadingSpinner } from '../elements/LoadingSpinner'
+import { toast } from 'react-toastify'
 
 interface PlanDetailProps {
   plan: PlanDefinition
@@ -35,6 +36,11 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
       void apiUtils.plan.getSingle.invalidate({ id: plan.id })
       router.refresh()
       setIsEditingname(false)
+    },
+    onError: (error) => {
+      toast(error.message, {
+        type: 'error',
+      })
     },
   })
 

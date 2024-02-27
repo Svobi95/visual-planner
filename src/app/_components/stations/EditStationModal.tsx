@@ -16,6 +16,7 @@ import InputControlled from '../catalyst/input'
 import { Strong, Text } from '../catalyst/text'
 import { useRouter } from 'next/navigation'
 import { type Station } from '@prisma/client'
+import { toast } from 'react-toastify'
 
 interface EditStationModalProps {
   data: Station
@@ -47,6 +48,11 @@ const EditStationModal: React.FC<EditStationModalProps> = ({
       void apiUtils.project.invalidate()
       router.refresh()
       onUpdated(data)
+    },
+    onError: (error) => {
+      toast(error.message, {
+        type: 'error',
+      })
     },
   })
 

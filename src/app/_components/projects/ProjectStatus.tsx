@@ -13,6 +13,7 @@ import {
 } from '@prisma/client'
 import { api } from '~/trpc/react'
 import { useRouter } from 'next/navigation'
+import { toast } from 'react-toastify'
 
 interface ProjectStatusProps {
   project: Project
@@ -26,6 +27,11 @@ const ProjectStatus: React.FC<ProjectStatusProps> = ({ project }) => {
     onSuccess: () => {
       void apiUtils.project.invalidate()
       router.refresh()
+    },
+    onError: (error) => {
+      toast(error.message, {
+        type: 'error',
+      })
     },
   })
 

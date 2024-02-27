@@ -112,7 +112,7 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
           <Card
             title="Plan executions"
             titleSuffix={
-              <div className="cursor-pointer rounded bg-background-primary-default p-2 text-content-secondary">
+              <div className="cursor-pointer rounded bg-background-primary-default p-2 text-content-secondary hover:bg-core-purple-light dark:hover:bg-core-purple-dark">
                 <Icon size={'md'}>
                   <PencilIcon />
                 </Icon>
@@ -126,7 +126,7 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
             className="h-full"
             titleSuffix={
               <div
-                className="cursor-pointer rounded bg-background-primary-default p-2 text-content-secondary"
+                className="cursor-pointer rounded bg-background-primary-default p-2 text-content-secondary hover:bg-core-purple-light dark:hover:bg-core-purple-dark"
                 onClick={() => setIsEditModalVisible(true)}
               >
                 <Icon size={'md'}>

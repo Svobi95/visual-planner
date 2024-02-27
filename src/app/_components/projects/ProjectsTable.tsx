@@ -27,6 +27,7 @@ import { useRouter } from 'next/navigation'
 import DeleteProjectModal from './DeleteProjectModal'
 import ProjectStatus from './ProjectStatus'
 import { Icon } from '../elements/Icon'
+import Link from 'next/link'
 
 interface ProjectsTableProps {
   projects: Project[]
@@ -42,10 +43,6 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ projects, count }) => {
 
   const handleProjectCreated = (project: Project) => {
     setIsProjectModalOpen(false)
-    router.push(`/projects/${project.id}`)
-  }
-
-  const handleViewProject = (project: Project) => {
     router.push(`/projects/${project.id}`)
   }
 
@@ -85,11 +82,13 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ projects, count }) => {
         <TableBody>
           {projects.map((project) => (
             <TableRow key={project.id}>
-              <TableCell
-                className="cursor-pointer font-medium"
-                onClick={() => handleViewProject(project)}
-              >
-                {project.name}
+              <TableCell className="font-medium">
+                <Link
+                  href={`/projects/${project.id}`}
+                  className="cursor-pointer hover:underline"
+                >
+                  {project.name}
+                </Link>
               </TableCell>
               <TableCell>#{project.visibleId}</TableCell>
               <TableCell>{project.createdAt.toLocaleDateString()}</TableCell>
@@ -98,9 +97,11 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ projects, count }) => {
               </TableCell>
               <TableCell>
                 <div className="-mx-3 -my-1.5 flex gap-4 sm:-mx-2.5">
-                  <Icon size="md">
-                    <EyeIcon onClick={() => handleViewProject(project)} />
-                  </Icon>
+                  <Link href={`/projects/${project.id}`}>
+                    <Icon size="md">
+                      <EyeIcon />
+                    </Icon>
+                  </Link>
                   <Icon size="md">
                     <TrashIcon onClick={() => handleDeleteProject(project)} />
                   </Icon>

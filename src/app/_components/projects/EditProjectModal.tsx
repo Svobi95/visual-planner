@@ -17,6 +17,7 @@ import { Strong, Text } from '../catalyst/text'
 import { useRouter } from 'next/navigation'
 import { type Project } from '@prisma/client'
 import TextAreaControlled from '../catalyst/textarea'
+import { toast } from 'react-toastify'
 
 interface EditProjectModalProps {
   data: Project
@@ -49,6 +50,11 @@ const EditProjectModal: React.FC<EditProjectModalProps> = ({
       void apiUtils.project.invalidate()
       router.refresh()
       onUpdated(data)
+    },
+    onError: (error) => {
+      toast(error.message, {
+        type: 'error',
+      })
     },
   })
 

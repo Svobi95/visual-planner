@@ -16,6 +16,7 @@ import InputControlled from '../catalyst/input'
 import { Strong, Text } from '../catalyst/text'
 import { useRouter } from 'next/navigation'
 import { type Project } from '@prisma/client'
+import { toast } from 'react-toastify'
 
 interface ProjectModalProps {
   onCreated: (newProject: Project) => void
@@ -46,6 +47,11 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ onCreated, onClose }) => {
       void apiUtils.project.invalidate()
       router.refresh()
       onCreated(data)
+    },
+    onError: (error) => {
+      toast(error.message, {
+        type: 'error',
+      })
     },
   })
 
