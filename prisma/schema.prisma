@@ -67,7 +67,7 @@ model VerificationToken {
 
 model Project {
     id          String        @id @default(cuid())
-    name        String        @unique
+    name        String
     description String
     status      ProjectStatus @default(Draft)
     note        String?

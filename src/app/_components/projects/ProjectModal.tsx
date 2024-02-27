@@ -16,6 +16,7 @@ import InputControlled from '../catalyst/input'
 import { Strong, Text } from '../catalyst/text'
 import { useRouter } from 'next/navigation'
 import { type Project } from '@prisma/client'
+import { toast } from 'react-toastify'
 
 interface ProjectModalProps {
   onCreated: (newProject: Project) => void
@@ -47,6 +48,11 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ onCreated, onClose }) => {
       router.refresh()
       onCreated(data)
     },
+    onError: (error) => {
+      toast(error.message, {
+        type: 'error',
+      })
+    },
   })
 
   const onSubmit: SubmitHandler<FormValues> = async (values) => {
@@ -62,7 +68,7 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ onCreated, onClose }) => {
       <Form hideActionButtons methods={form} onSubmit={onSubmit}>
         <DialogTitle>
           <Text>
-            <Strong className="text-2xl text-core-purple-dark dark:text-core-purple-default">
+            <Strong className="text-2xl font-semibold text-core-purple-dark dark:text-core-purple-default">
               New project
             </Strong>
           </Text>
@@ -73,6 +79,7 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ onCreated, onClose }) => {
             name="name"
             placeholder="Enter project name..."
             error={errors.name?.message}
+            required
           />
           <InputControlled
             label="Note (optional)"
@@ -85,7 +92,7 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ onCreated, onClose }) => {
           <Button
             plain
             onClick={() => onClose()}
-            loading={createProjectMutation.isLoading}
+            disabled={createProjectMutation.isLoading}
           >
             Cancel
           </Button>

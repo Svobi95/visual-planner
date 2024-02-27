@@ -17,6 +17,7 @@ import { Strong, Text } from '../catalyst/text'
 import { useRouter } from 'next/navigation'
 import { type Project } from '@prisma/client'
 import TextAreaControlled from '../catalyst/textarea'
+import { toast } from 'react-toastify'
 
 interface EditProjectModalProps {
   data: Project
@@ -50,6 +51,11 @@ const EditProjectModal: React.FC<EditProjectModalProps> = ({
       router.refresh()
       onUpdated(data)
     },
+    onError: (error) => {
+      toast(error.message, {
+        type: 'error',
+      })
+    },
   })
 
   const onSubmit: SubmitHandler<FormValues> = async (values) => {
@@ -65,7 +71,7 @@ const EditProjectModal: React.FC<EditProjectModalProps> = ({
       <Form hideActionButtons methods={form} onSubmit={onSubmit}>
         <DialogTitle>
           <Text>
-            <Strong className="text-2xl text-core-purple-dark dark:text-core-purple-default">
+            <Strong className="text-2xl font-semibold text-core-purple-dark dark:text-core-purple-default">
               Edit project
             </Strong>
           </Text>
@@ -76,6 +82,7 @@ const EditProjectModal: React.FC<EditProjectModalProps> = ({
             name="name"
             placeholder="Enter project name..."
             error={errors.name?.message}
+            required
           />
           <TextAreaControlled
             label="Description"

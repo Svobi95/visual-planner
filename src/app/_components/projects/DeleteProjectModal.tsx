@@ -9,6 +9,7 @@ import {
 import { Button } from '../catalyst/button'
 import { api } from '~/trpc/react'
 import { useRouter } from 'next/navigation'
+import { toast } from 'react-toastify'
 
 interface DeleteProjectModalProps {
   projectId: string
@@ -31,6 +32,11 @@ const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
       void apiUtils.project.invalidate()
       router.refresh()
       onDeleted()
+    },
+    onError: (error) => {
+      toast(error.message, {
+        type: 'error',
+      })
     },
   })
 

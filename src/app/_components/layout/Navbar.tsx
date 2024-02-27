@@ -1,11 +1,5 @@
 'use client'
 
-import {
-  HomeIcon,
-  PuzzlePieceIcon,
-  RectangleGroupIcon,
-  WrenchScrewdriverIcon,
-} from '@heroicons/react/24/outline'
 import { signOut, useSession } from 'next-auth/react'
 import Logo from '~/assets/icons/logo-small.svg'
 import { Avatar } from '../catalyst/avatar'
@@ -17,6 +11,13 @@ import {
 } from '../catalyst/dropdown'
 import { usePathname, useRouter } from 'next/navigation'
 import { cn } from '~/utils/common-utils'
+import {
+  HomeIcon,
+  PuzzlePieceIcon,
+  RectangleGroupIcon,
+  WrenchScrewdriverIcon,
+} from '@heroicons/react/16/solid'
+import Link from 'next/link'
 
 interface MenuIcon {
   name: string
@@ -32,7 +33,7 @@ const MENU_ICONS: MenuIcon[] = [
   },
   {
     name: 'templates',
-    url: '/', //'/templates', TODO: uncomment when templates are implemented
+    url: '/templates',
     icon: <PuzzlePieceIcon />,
   },
   {
@@ -93,29 +94,29 @@ const Navbar = () => {
     <>
       <div className="mx-auto bg-background-secondary-default px-4 ring-1 ring-white/5 sm:px-6 lg:px-8">
         <div className="flex h-14 items-center justify-between">
-          <div className="flex h-6 flex-shrink-0 items-center">
+          <Link href="/" className="flex h-6 flex-shrink-0 items-center">
             <div className="relative h-6 w-6">
               <Logo />
             </div>
             <span className="text-core-purple-default">Visu plan</span>
-          </div>
+          </Link>
           <div className="flex items-center">
             <div className="ml-4 flex flex-shrink-0 items-center gap-4">
-              <div className="flex flex-shrink-0 items-center">
+              <div className="flex flex-shrink-0 items-center gap-2">
                 {MENU_ICONS.map((menuIcon) => (
-                  <div
+                  <Link
+                    href={menuIcon.url}
                     key={menuIcon.name}
                     className={cn(
-                      'h-8 w-8 rounded p-2',
+                      'h-8 w-8 cursor-pointer rounded p-2',
                       isMenuIconActive(menuIcon.name)
-                        ? 'bg-core-purple-light dark:bg-core-purple-default '
+                        ? 'bg-core-purple-light text-core-purple-dark dark:bg-core-purple-default dark:text-core-purple-dark'
                         : null,
-                      'hover:bg-background-primary-default',
+                      'hover:bg-core-purple-default hover:text-white dark:hover:bg-core-purple-dark',
                     )}
-                    onClick={() => router.push(menuIcon.url)}
                   >
                     {menuIcon.icon}
-                  </div>
+                  </Link>
                 ))}
               </div>
 
@@ -132,8 +133,12 @@ const Navbar = () => {
                   </div>
                 </DropdownButton>
                 <DropdownMenu anchor="bottom start">
-                  <DropdownItem>Profile</DropdownItem>
-                  <DropdownItem>Settings</DropdownItem>
+                  <DropdownItem>
+                    <Link href="/profile">Profile</Link>
+                  </DropdownItem>
+                  <DropdownItem>
+                    <Link href="/settings">Settings</Link>
+                  </DropdownItem>
                   <DropdownItem onClick={handleSignOut}>Sign out</DropdownItem>
                 </DropdownMenu>
               </Dropdown>

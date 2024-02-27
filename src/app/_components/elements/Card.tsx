@@ -23,7 +23,7 @@ const Card: React.FC<CardContainerProps> = ({
   return (
     <div
       className={cn(
-        'flex-grow overflow-auto rounded border border-border-primary bg-background-primary-default',
+        'flex-grow overflow-auto rounded-xl border border-border-primary bg-background-primary-default',
         className,
       )}
       style={style}

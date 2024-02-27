@@ -1,16 +1,11 @@
 'use client'
 
-import {
-  type Project,
-  ProjectStatus,
-  type PlanDefinition,
-} from '@prisma/client'
+import { type Project, type PlanDefinition } from '@prisma/client'
 import { Text } from '../catalyst/text'
 import { Icon } from '../elements/Icon'
 import {
   ArrowLeftIcon,
   ChevronDownIcon,
-  ChevronRightIcon,
   PencilIcon,
   PlusIcon,
   TrashIcon,
@@ -24,13 +19,13 @@ import {
 import Card from '../elements/Card'
 import { Button } from '../catalyst/button'
 import { useRouter } from 'next/navigation'
-import ProjectStatusBadge from './ProjectStatusBadge'
 import EditProjectModal from './EditProjectModal'
 import { useState } from 'react'
 import DeleteProjectModal from './DeleteProjectModal'
 import { api } from '~/trpc/react'
 import PlansInProjectList from '../plans/PlansInProjectList'
 import AddPlanModal from '../plans/AddPlanModal'
+import ProjectStatus from './ProjectStatus'
 
 interface ProjectOverviewProps {
   project: Project
@@ -40,17 +35,9 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false)
   const [isAddPlanModalVisible, setIsAddPlanModalVisible] = useState(false)
   const router = useRouter()
-  const apiUtils = api.useUtils()
 
   const { data: plans } = api.plan.getAllInProject.useQuery({
     projectId: project.id,
-  })
-
-  const updateStatusMutation = api.project.updateStatus.useMutation({
-    onSuccess: () => {
-      void apiUtils.project.invalidate()
-      router.refresh()
-    },
   })
 
   const handleBackToProjects = () => {
@@ -66,10 +53,6 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
     router.push('/projects')
   }
 
-  const handleUpdateStatus = (status: ProjectStatus) => {
-    updateStatusMutation.mutate({ status, id: project.id })
-  }
-
   const handlePlanCreated = (plan: PlanDefinition) => {
     setIsAddPlanModalVisible(false)
     router.push(`/plans/${plan.id}`)
@@ -80,45 +63,15 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
       <div className="flex flex-row justify-between pb-6">
         <div className="flex items-center gap-4">
           <Icon size="md">
-            <ArrowLeftIcon onClick={handleBackToProjects} />
+            <ArrowLeftIcon
+              className="text-content-secondary"
+              onClick={handleBackToProjects}
+            />
           </Icon>
           <Text className="!sm:text-2xl text-xl">
             #{project.visibleId} {project.name}
           </Text>
-          <Dropdown>
-            <DropdownButton plain aria-label="More options">
-              <ProjectStatusBadge
-                status={project.status}
-                icon={
-                  <Icon size="md">
-                    <ChevronRightIcon />
-                  </Icon>
-                }
-              />
-            </DropdownButton>
-            <DropdownMenu anchor="right start">
-              <DropdownItem
-                onClick={() => handleUpdateStatus(ProjectStatus.Draft)}
-              >
-                {ProjectStatus.Draft}
-              </DropdownItem>
-              <DropdownItem
-                onClick={() => handleUpdateStatus(ProjectStatus.ToApprove)}
-              >
-                {ProjectStatus.ToApprove}
-              </DropdownItem>
-              <DropdownItem
-                onClick={() => handleUpdateStatus(ProjectStatus.InProgress)}
-              >
-                {ProjectStatus.InProgress}
-              </DropdownItem>
-              <DropdownItem
-                onClick={() => handleUpdateStatus(ProjectStatus.Done)}
-              >
-                {ProjectStatus.Done}
-              </DropdownItem>
-            </DropdownMenu>
-          </Dropdown>
+          <ProjectStatus project={project} />
         </div>
 
         <Dropdown>
@@ -159,7 +112,7 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
           <Card
             title="Plan executions"
             titleSuffix={
-              <div className="rounded bg-background-primary-default p-2 text-content-secondary">
+              <div className="cursor-pointer rounded bg-background-primary-default p-2 text-content-secondary hover:bg-core-purple-light dark:hover:bg-core-purple-dark">
                 <Icon size={'md'}>
                   <PencilIcon />
                 </Icon>
@@ -173,7 +126,7 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
             className="h-full"
             titleSuffix={
               <div
-                className="rounded bg-background-primary-default p-2 text-content-secondary"
+                className="cursor-pointer rounded bg-background-primary-default p-2 text-content-secondary hover:bg-core-purple-light dark:hover:bg-core-purple-dark"
                 onClick={() => setIsEditModalVisible(true)}
               >
                 <Icon size={'md'}>
@@ -186,7 +139,7 @@ const ProjectOverview: React.FC<ProjectOverviewProps> = ({ project }) => {
               <Text className="font-medium">
                 Created {project.createdAt.toLocaleDateString()}
               </Text>
-              <Text className="mt-6 font-medium text-content-secondary">
+              <Text className="mt-6 whitespace-pre-wrap font-medium text-content-secondary">
                 {project.description}
               </Text>
             </div>

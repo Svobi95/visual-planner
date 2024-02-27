@@ -17,20 +17,17 @@ import {
   PaginationPage,
   PaginationPrevious,
 } from '../catalyst/pagination'
-import {
-  Dropdown,
-  DropdownButton,
-  DropdownItem,
-  DropdownMenu,
-} from '../catalyst/dropdown'
-import { EllipsisHorizontalIcon } from '@heroicons/react/16/solid'
+
+import { EyeIcon, TrashIcon } from '@heroicons/react/16/solid'
 import { PlusIcon } from '@heroicons/react/16/solid'
 import { Button } from '../catalyst/button'
 import ProjectModal from './ProjectModal'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import ProjectStatusBadge from './ProjectStatusBadge'
 import DeleteProjectModal from './DeleteProjectModal'
+import ProjectStatus from './ProjectStatus'
+import { Icon } from '../elements/Icon'
+import Link from 'next/link'
 
 interface ProjectsTableProps {
   projects: Project[]
@@ -46,10 +43,6 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ projects, count }) => {
 
   const handleProjectCreated = (project: Project) => {
     setIsProjectModalOpen(false)
-    router.push(`/projects/${project.id}`)
-  }
-
-  const handleViewProject = (project: Project) => {
     router.push(`/projects/${project.id}`)
   }
 
@@ -89,29 +82,29 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ projects, count }) => {
         <TableBody>
           {projects.map((project) => (
             <TableRow key={project.id}>
-              <TableCell className="font-medium">{project.name}</TableCell>
+              <TableCell className="font-medium">
+                <Link
+                  href={`/projects/${project.id}`}
+                  className="cursor-pointer hover:underline"
+                >
+                  {project.name}
+                </Link>
+              </TableCell>
               <TableCell>#{project.visibleId}</TableCell>
               <TableCell>{project.createdAt.toLocaleDateString()}</TableCell>
               <TableCell>
-                <ProjectStatusBadge status={project.status} />
+                <ProjectStatus project={project} />
               </TableCell>
               <TableCell>
-                <div className="-mx-3 -my-1.5 sm:-mx-2.5">
-                  <Dropdown>
-                    <DropdownButton plain aria-label="More options">
-                      <EllipsisHorizontalIcon />
-                    </DropdownButton>
-                    <DropdownMenu anchor="bottom end">
-                      <DropdownItem onClick={() => handleViewProject(project)}>
-                        View
-                      </DropdownItem>
-                      <DropdownItem
-                        onClick={() => handleDeleteProject(project)}
-                      >
-                        Delete
-                      </DropdownItem>
-                    </DropdownMenu>
-                  </Dropdown>
+                <div className="-mx-3 -my-1.5 flex gap-4 sm:-mx-2.5">
+                  <Link href={`/projects/${project.id}`}>
+                    <Icon size="md">
+                      <EyeIcon />
+                    </Icon>
+                  </Link>
+                  <Icon size="md">
+                    <TrashIcon onClick={() => handleDeleteProject(project)} />
+                  </Icon>
                 </div>
               </TableCell>
             </TableRow>

@@ -11,9 +11,9 @@ interface LabelProps {
 
 const Label: React.FC<LabelProps> = ({ children, required = false }) => {
   return (
-    <label className="text-content-primary mb-2 flex items-center gap-1 font-semibold">
+    <label className="mb-2 flex items-center gap-1 font-semibold text-content-primary">
       {children}
-      {required && <div className="text-icons-danger">*</div>}
+      {required && <div className="text-border-error">*</div>}
     </label>
   )
 }

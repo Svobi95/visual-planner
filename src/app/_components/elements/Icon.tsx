@@ -1,5 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 import { type PropsWithChildren } from 'react'
+import { cn } from '~/utils/common-utils'
 
 const iconVariants = cva('', {
   variants: {
@@ -30,5 +31,9 @@ const iconVariants = cva('', {
 type IconProps = VariantProps<typeof iconVariants> & PropsWithChildren
 
 export function Icon({ size, color, children }: IconProps) {
-  return <span className={iconVariants({ size, color })}>{children}</span>
+  return (
+    <span className={cn(iconVariants({ size, color }), 'cursor-pointer')}>
+      {children}
+    </span>
+  )
 }

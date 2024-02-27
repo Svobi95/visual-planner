@@ -20,7 +20,7 @@ export function RadioGroup({ className, ...props }: HeadlessRadioGroupProps) {
         'space-y-3 [&_[data-slot=label]]:font-normal',
 
         // With descriptions
-        'has-[[data-slot=description]]:space-y-6 [&_[data-slot=label]]:has-[[data-slot=description]]:font-medium'
+        'has-[[data-slot=description]]:space-y-6 [&_[data-slot=label]]:has-[[data-slot=description]]:font-medium',
       )}
     />
   )
@@ -47,7 +47,7 @@ export function RadioField({ className, ...props }: HeadlessFieldProps) {
         '[&>[data-slot=description]]:col-start-2 [&>[data-slot=description]]:row-start-2',
 
         // With description
-        '[&_[data-slot=label]]:has-[[data-slot=description]]:font-medium'
+        '[&_[data-slot=label]]:has-[[data-slot=description]]:font-medium',
       )}
     />
   )
@@ -126,7 +126,7 @@ const colors = {
   violet:
     '[--radio-checked-indicator:theme(colors.white)] [--radio-checked-bg:theme(colors.violet.500)] [--radio-checked-border:theme(colors.violet.600/90%)]',
   purple:
-    '[--radio-checked-indicator:theme(colors.white)] [--radio-checked-bg:theme(colors.purple.500)] [--radio-checked-border:theme(colors.purple.600/90%)]',
+    '[--radio-checked-indicator:theme(colors.white)] [--radio-checked-bg:theme(colors.button.bg.primary)] [--radio-checked-border:theme(colors.button.bg.primary)]',
   fuchsia:
     '[--radio-checked-indicator:theme(colors.white)] [--radio-checked-bg:theme(colors.fuchsia.500)] [--radio-checked-border:theme(colors.fuchsia.600/90%)]',
   pink: '[--radio-checked-indicator:theme(colors.white)] [--radio-checked-bg:theme(colors.pink.500)] [--radio-checked-border:theme(colors.pink.600/90%)]',
@@ -141,14 +141,18 @@ export function Radio({
   ...props
 }: { color?: Color; className?: string } & HeadlessRadioProps) {
   return (
-    <HeadlessRadio data-slot="control" {...props} className={clsx(className, 'group inline-flex focus:outline-none')}>
+    <HeadlessRadio
+      data-slot="control"
+      {...props}
+      className={clsx(className, 'group inline-flex focus:outline-none')}
+    >
       <span className={clsx([base, colors[color]])}>
         <span
           className={clsx(
             'size-full rounded-full border-[4.5px] border-transparent bg-[--radio-indicator] bg-clip-padding',
 
             // Forced colors mode
-            'forced-colors:border-[Canvas] forced-colors:group-data-[checked]:border-[Highlight]'
+            'forced-colors:border-[Canvas] forced-colors:group-data-[checked]:border-[Highlight]',
           )}
         />
       </span>

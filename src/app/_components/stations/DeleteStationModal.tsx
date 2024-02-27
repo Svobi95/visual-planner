@@ -9,6 +9,7 @@ import {
 import { Button } from '../catalyst/button'
 import { api } from '~/trpc/react'
 import { useRouter } from 'next/navigation'
+import { toast } from 'react-toastify'
 
 interface DeleteStationModalProps {
   stationId: string
@@ -31,6 +32,11 @@ const DeleteStationModal: React.FC<DeleteStationModalProps> = ({
       void apiUtils.project.invalidate()
       router.refresh()
       onDeleted()
+    },
+    onError: (error) => {
+      toast(error.message, {
+        type: 'error',
+      })
     },
   })
 

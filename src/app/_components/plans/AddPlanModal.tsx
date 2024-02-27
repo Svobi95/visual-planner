@@ -19,6 +19,7 @@ import { type PlanDefinition } from '@prisma/client'
 import { Radio, RadioField, RadioGroup } from '../catalyst/radio'
 import SelectControlled from '../catalyst/select'
 import { Label } from '../catalyst/fieldset'
+import { toast } from 'react-toastify'
 
 interface AddPlanModalProps {
   projectId: string
@@ -55,6 +56,11 @@ const AddPlanModal: React.FC<AddPlanModalProps> = ({
       router.refresh()
       onCreated(data)
     },
+    onError: (error) => {
+      toast(error.message, {
+        type: 'error',
+      })
+    },
   })
 
   const onSubmit: SubmitHandler<FormValues> = async ({ name }) => {
@@ -76,12 +82,14 @@ const AddPlanModal: React.FC<AddPlanModalProps> = ({
           </Text>
         </DialogTitle>
         <DialogBody>
-          <RadioGroup defaultValue="createNew" className="flex flex-col gap-6">
+          <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-4">
-              <RadioField>
-                <Radio value="createNew" />
-                <Label>Create new</Label>
-              </RadioField>
+              <RadioGroup defaultValue="createNew">
+                <RadioField>
+                  <Radio value="createNew" color="purple" />
+                  <Label className="!font-semibold">Create new</Label>
+                </RadioField>
+              </RadioGroup>
               <InputControlled
                 label="Name"
                 name="name"
@@ -89,23 +97,25 @@ const AddPlanModal: React.FC<AddPlanModalProps> = ({
                 error={errors.name?.message}
               />
             </div>
-            <div className="flex flex-col gap-4">
-              <RadioField>
-                <Radio
-                  value="selectExisting"
-                  title="Select from existing"
+            <RadioGroup defaultValue="createNew">
+              <div className="flex flex-col gap-4">
+                <RadioField>
+                  <Radio
+                    value="selectExisting"
+                    title="Select from existing"
+                    disabled
+                  />
+                  <Label className="!font-semibold">Select from existing</Label>
+                </RadioField>
+
+                <SelectControlled
+                  name="planId"
+                  error={errors.planId?.message}
                   disabled
                 />
-                <Label>Select from existing</Label>
-              </RadioField>
-
-              <SelectControlled
-                name="planId"
-                error={errors.planId?.message}
-                disabled
-              />
-            </div>
-          </RadioGroup>
+              </div>
+            </RadioGroup>
+          </div>
         </DialogBody>
 
         <DialogActions>
