@@ -137,11 +137,20 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
           <PlanLeftMenuContent />
         </LeftMenuWrapper>
         <div className="flex-1">
-          <Canvas />
+          <Canvas onShowRightMenu={() => setIsRightMenuVisible(true)} />
         </div>
         {isRightMenuVisible && (
           <RightMenuWrapper>
-            <PlanRightMenuContent />
+            <PlanRightMenuContent
+              type="transformation"
+              data={{
+                id: 'test',
+                name: 'transformation',
+                planDefinitionId: 'test',
+                externalId: 'test',
+                stationId: 'test',
+              }}
+            />
           </RightMenuWrapper>
         )}
       </div>
