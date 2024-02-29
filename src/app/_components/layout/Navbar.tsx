@@ -9,7 +9,7 @@ import {
   DropdownItem,
   DropdownMenu,
 } from '../catalyst/dropdown'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { cn } from '~/utils/common-utils'
 import {
   HomeIcon,
@@ -51,7 +51,6 @@ const MENU_ICONS: MenuIcon[] = [
 const Navbar = () => {
   const session = useSession()
   const path = usePathname()
-  const router = useRouter()
 
   const handleSignOut = async () => {
     await signOut()

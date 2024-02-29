@@ -20,6 +20,9 @@ export default {
         error: 'rgb(var(--border-error) / <alpha-value> )',
         info: 'rgb(var(--border-info) / <alpha-value> )',
         hover: 'var(--border-hover)',
+        inverse: {
+          primary: 'rgb(var(--border-primary-inverse) / <alpha-value> )',
+        },
       },
       core: {
         purple: {
@@ -39,6 +42,9 @@ export default {
         },
         secondary: {
           default: 'rgb(var(--bg-secondary-default) / <alpha-value> )',
+        },
+        tertiary: {
+          default: 'rgb(var(--bg-tertiary-default) / <alpha-value> )',
         },
       },
     },

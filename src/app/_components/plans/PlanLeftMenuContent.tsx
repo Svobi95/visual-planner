@@ -1,0 +1,63 @@
+'use client'
+
+import {
+  ArrowPathRoundedSquareIcon,
+  CubeIcon,
+  DocumentIcon,
+} from '@heroicons/react/16/solid'
+import { Icon } from '../elements/Icon'
+import { useState } from 'react'
+import { cn } from '~/utils/common-utils'
+import TransformationsTab from '../transformations/TransformationsTab'
+import DocumentsTab from './DocumentsTab'
+import ProductsTab from './ProductsTab'
+
+type SelectedTab = 'transformations' | 'documents' | 'products'
+
+const TABS: { name: SelectedTab; icon: JSX.Element }[] = [
+  {
+    name: 'transformations',
+    icon: <ArrowPathRoundedSquareIcon />,
+  },
+  {
+    name: 'documents',
+    icon: <DocumentIcon />,
+  },
+  {
+    name: 'products',
+    icon: <CubeIcon />,
+  },
+]
+
+const PlanLeftMenuContent: React.FC = ({}) => {
+  const [selectedTab, setSelectedTab] = useState<SelectedTab>('transformations')
+
+  return (
+    <div className="px-4 pt-4">
+      <div className="flex items-center justify-center gap-4">
+        {TABS.map((tab) => (
+          <div
+            key={tab.name}
+            className={cn(
+              selectedTab === tab.name &&
+                'border-b-3 border-core-purple-dark text-core-purple-dark dark:border-core-purple-default dark:text-core-purple-default',
+              'h-11 w-12',
+            )}
+            onClick={() => setSelectedTab(tab.name)}
+          >
+            <div className="hover:bg-background-tertiary-default flex h-full w-full cursor-pointer items-center justify-center rounded-lg ">
+              <Icon size="md">{tab.icon}</Icon>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4">
+        {selectedTab === 'transformations' && <TransformationsTab />}
+        {selectedTab === 'documents' && <DocumentsTab />}
+        {selectedTab === 'products' && <ProductsTab />}
+      </div>
+    </div>
+  )
+}
+
+export default PlanLeftMenuContent

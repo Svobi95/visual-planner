@@ -20,6 +20,11 @@ import DeletePlanModal from './DeletePlanModal'
 import { api } from '~/trpc/react'
 import { LoadingSpinner } from '../elements/LoadingSpinner'
 import { toast } from 'react-toastify'
+import Canvas from '../canvas/Canvas'
+import PlanLeftMenuContent from './PlanLeftMenuContent'
+import PlanRightMenuContent from './PlanRightMenuContent'
+import LeftMenuWrapper from '../canvas/LeftMenuWrapper'
+import RightMenuWrapper from '../canvas/RightMenuWrapper'
 
 interface PlanDetailProps {
   plan: PlanDefinition
@@ -28,6 +33,7 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
   const [isEditingName, setIsEditingname] = useState(false)
   const [updatedName, setUpdatedName] = useState('')
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false)
+  const [isRightMenuVisible, setIsRightMenuVisible] = useState(false)
   const router = useRouter()
   const apiUtils = api.useUtils()
 
@@ -59,11 +65,11 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-row justify-between pb-6">
+      <div className="flex flex-row justify-between px-6 py-4">
         <div className="flex items-center gap-4">
           <Icon size="md">
             <ArrowLeftIcon
-              className=" text-content-secondary"
+              className="text-content-secondary"
               onClick={handleBackToProjectOverview}
             />
           </Icon>
@@ -126,7 +132,28 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
         </div>
       </div>
 
-      <div>Canvas</div>
+      <div className="flex flex-1 border-t border-border-primary">
+        <LeftMenuWrapper>
+          <PlanLeftMenuContent />
+        </LeftMenuWrapper>
+        <div className="flex-1">
+          <Canvas onShowRightMenu={() => setIsRightMenuVisible(true)} />
+        </div>
+        {isRightMenuVisible && (
+          <RightMenuWrapper>
+            <PlanRightMenuContent
+              type="transformation"
+              data={{
+                id: 'test',
+                name: 'transformation',
+                planDefinitionId: 'test',
+                externalId: 'test',
+                stationId: 'test',
+              }}
+            />
+          </RightMenuWrapper>
+        )}
+      </div>
       {isDeleteModalVisible && (
         <DeletePlanModal
           onCancel={() => setIsDeleteModalVisible(false)}
