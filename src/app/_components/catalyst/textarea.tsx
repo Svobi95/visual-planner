@@ -32,6 +32,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
       helperText,
       isHorizontalLayout,
       resizable = true,
+      rows = 8,
       ...props
     },
     ref,
@@ -92,7 +93,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
               // Resizable
               resizable ? 'resize-y' : 'resize-none',
             ])}
-            rows={8}
+            rows={rows}
             {...props}
           />
         </span>

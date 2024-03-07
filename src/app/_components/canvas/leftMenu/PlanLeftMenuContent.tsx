@@ -5,12 +5,12 @@ import {
   CubeIcon,
   DocumentIcon,
 } from '@heroicons/react/16/solid'
-import { Icon } from '../elements/Icon'
+import { Icon } from '../../elements/Icon'
 import { useState } from 'react'
 import { cn } from '~/utils/common-utils'
-import TransformationsTab from '../transformations/TransformationsTab'
-import DocumentsTab from './DocumentsTab'
-import ProductsTab from './ProductsTab'
+import TransformationsTab from './tabs/TransformationsTab'
+import DocumentsTab from './tabs/DocumentsTab'
+import ProductsTab from './tabs/ProductsTab'
 
 type SelectedTab = 'transformations' | 'documents' | 'products'
 
@@ -45,7 +45,7 @@ const PlanLeftMenuContent: React.FC = ({}) => {
             )}
             onClick={() => setSelectedTab(tab.name)}
           >
-            <div className="hover:bg-background-tertiary-default flex h-full w-full cursor-pointer items-center justify-center rounded-lg ">
+            <div className="flex h-full w-full cursor-pointer items-center justify-center rounded-lg hover:bg-background-tertiary-default ">
               <Icon size="md">{tab.icon}</Icon>
             </div>
           </div>

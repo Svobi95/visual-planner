@@ -1,6 +1,7 @@
 import {
   createStationSchema,
   deleteStationSchema,
+  getSingleStationSchema,
   updateStationSchema,
 } from '~/validation/station'
 import { createTRPCRouter, publicProcedure } from '../trpc'
@@ -18,6 +19,15 @@ export const stationRouter = createTRPCRouter({
 
     return { data: stations, count: stationsCount }
   }),
+  getSingle: publicProcedure
+    .input(getSingleStationSchema)
+    .query(async ({ ctx, input }) => {
+      const station = await ctx.db.station.findUnique({
+        where: { id: input.id },
+      })
+
+      return station
+    }),
   create: publicProcedure
     .input(createStationSchema)
     .mutation(async ({ ctx, input }) => {

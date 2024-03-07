@@ -11,6 +11,9 @@ import NextAuthProvider from './_components/auth/NextAuthProvider'
 import SystemThemeProvider from './_components/layout/SystemThemeProvider'
 import { Icon } from './_components/elements/Icon'
 import { IconX } from '@tabler/icons-react'
+import FlowProvider from './_components/layout/FlowProvider'
+import 'reactflow/dist/style.css'
+import 'react-toastify/dist/ReactToastify.css'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -38,30 +41,34 @@ export default async function RootLayout({
         >
           <NextAuthProvider>
             <TRPCReactProvider cookies={cookies().toString()}>
-              {/* @see https://fkhadra.github.io/react-toastify/introduction/ for documentation */}
-              <ToastContainer
-                className="text-sm"
-                position="bottom-left"
-                theme="colored"
-                closeButton={
-                  <Icon size="sm">
-                    <IconX />
-                  </Icon>
-                }
-                autoClose={5000}
-                newestOnTop={false}
-                rtl={false}
-                hideProgressBar
-                pauseOnFocusLoss
-                draggable
-                pauseOnHover
-                closeOnClick
-              />
-              {isAuthenticated ? (
-                <DefaultLayout>{children}</DefaultLayout>
-              ) : (
-                <UnauthenticatedLayout>{children}</UnauthenticatedLayout>
-              )}
+              <FlowProvider>
+                {/* @see https://fkhadra.github.io/react-toastify/introduction/ for documentation */}
+                <ToastContainer
+                  className="text-sm"
+                  position="bottom-left"
+                  theme="colored"
+                  closeButton={
+                    <div>
+                      <Icon size="sm">
+                        <IconX />
+                      </Icon>
+                    </div>
+                  }
+                  autoClose={5000}
+                  newestOnTop={false}
+                  rtl={false}
+                  hideProgressBar
+                  pauseOnFocusLoss
+                  draggable
+                  pauseOnHover
+                  closeOnClick
+                />
+                {isAuthenticated ? (
+                  <DefaultLayout>{children}</DefaultLayout>
+                ) : (
+                  <UnauthenticatedLayout>{children}</UnauthenticatedLayout>
+                )}
+              </FlowProvider>
             </TRPCReactProvider>
           </NextAuthProvider>
         </body>

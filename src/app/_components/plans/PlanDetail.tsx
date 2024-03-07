@@ -1,6 +1,9 @@
 'use client'
 
-import { type PlanDefinition } from '@prisma/client'
+import {
+  type PlanDefinitionUnassignedDigitalEntity,
+  type PlanDefinition,
+} from '@prisma/client'
 import {
   Dropdown,
   DropdownButton,
@@ -20,20 +23,20 @@ import DeletePlanModal from './DeletePlanModal'
 import { api } from '~/trpc/react'
 import { LoadingSpinner } from '../elements/LoadingSpinner'
 import { toast } from 'react-toastify'
-import Canvas from '../canvas/Canvas'
-import PlanLeftMenuContent from './PlanLeftMenuContent'
-import PlanRightMenuContent from './PlanRightMenuContent'
-import LeftMenuWrapper from '../canvas/LeftMenuWrapper'
-import RightMenuWrapper from '../canvas/RightMenuWrapper'
+import PlanCanvas from '../canvas/PlanCanvas'
+import { type TransformationWithInputsAndOutputs } from '~/types/types'
 
 interface PlanDetailProps {
-  plan: PlanDefinition
+  plan: PlanDefinition & {
+    planDefinitionUnassignedDigitalEntities: PlanDefinitionUnassignedDigitalEntity[]
+    transformationDefintions: TransformationWithInputsAndOutputs[]
+  }
 }
 const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
   const [isEditingName, setIsEditingname] = useState(false)
   const [updatedName, setUpdatedName] = useState('')
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false)
-  const [isRightMenuVisible, setIsRightMenuVisible] = useState(false)
+
   const router = useRouter()
   const apiUtils = api.useUtils()
 
@@ -132,28 +135,11 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
         </div>
       </div>
 
-      <div className="flex flex-1 border-t border-border-primary">
-        <LeftMenuWrapper>
-          <PlanLeftMenuContent />
-        </LeftMenuWrapper>
-        <div className="flex-1">
-          <Canvas onShowRightMenu={() => setIsRightMenuVisible(true)} />
-        </div>
-        {isRightMenuVisible && (
-          <RightMenuWrapper>
-            <PlanRightMenuContent
-              type="transformation"
-              data={{
-                id: 'test',
-                name: 'transformation',
-                planDefinitionId: 'test',
-                externalId: 'test',
-                stationId: 'test',
-              }}
-            />
-          </RightMenuWrapper>
-        )}
-      </div>
+      <PlanCanvas
+        planId={plan.id}
+        transformations={plan.transformationDefintions}
+        unasignedEntities={plan.planDefinitionUnassignedDigitalEntities}
+      />
       {isDeleteModalVisible && (
         <DeletePlanModal
           onCancel={() => setIsDeleteModalVisible(false)}

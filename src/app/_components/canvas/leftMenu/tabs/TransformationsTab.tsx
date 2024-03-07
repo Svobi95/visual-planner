@@ -1,5 +1,5 @@
-import { Text } from '../catalyst/text'
-import TransformationsCard from './TransformationCard'
+import { Text } from '../../../catalyst/text'
+import TransformationsCard from '../menuCards/TransformationCard'
 
 const TransformationsTab: React.FC = ({}) => {
   return (
