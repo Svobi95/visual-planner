@@ -28,7 +28,6 @@ const FileDetailRightMenu: React.FC<FileDetailRightMenuProps> = ({
     id: fileId,
   })
 
-  console.log(fileData)
   const updateNameMutation = api.digital.updateName.useMutation({
     onSuccess: async () => {
       void apiUtils.digital.getSingleFile.invalidate({

@@ -31,7 +31,6 @@ const FormDetailRightMenu: React.FC<FormDetailRightMenuProps> = ({
     id: formId,
   })
 
-  console.log(formData)
   const updateNameMutation = api.digital.updateName.useMutation({
     onSuccess: async () => {
       void apiUtils.digital.getSingleForm.invalidate({
