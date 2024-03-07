@@ -86,7 +86,7 @@ const Canvas: React.FC<CanvasProps> = ({
   })
 
   const isValidConnection = (sourceNode: Node, targetNode: Node) => {
-    return (
+    return !(
       sourceNode.type === targetNode.type ||
       (sourceNode.type !== 'transformation' &&
         targetNode.type !== 'transformation')
@@ -257,23 +257,24 @@ const Canvas: React.FC<CanvasProps> = ({
 
   const onEdgeUpdateEnd = useCallback(
     async (_: MouseEvent | TouchEvent, edge: Edge) => {
-      const sourceNode = nodes.find((node) => node.id === edge.source)
-      const targetNode = nodes.find((node) => node.id === edge.target)
-
-      // Nodes not found
-      if (!sourceNode || !targetNode) {
-        toast('Nodes not found', { type: 'error' })
-        return
-      }
-
-      // Invalid connection if the nodes are of the same type or one of it is not transformation
-      if (!isValidConnection(sourceNode, targetNode)) {
-        toast('Invalid connection', { type: 'error' })
-        return
-      }
-
-      const oldEdges = [...edges]
       if (!edgeUpdateSuccessful.current) {
+        const sourceNode = nodes.find((node) => node.id === edge.source)
+        const targetNode = nodes.find((node) => node.id === edge.target)
+
+        // Nodes not found
+        if (!sourceNode || !targetNode) {
+          toast('Nodes not found', { type: 'error' })
+          return
+        }
+
+        // Invalid connection if the nodes are of the same type or one of it is not transformation
+        if (!isValidConnection(sourceNode, targetNode)) {
+          toast('Invalid connection', { type: 'error' })
+          return
+        }
+
+        const oldEdges = [...edges]
+
         setEdges((eds) => eds.filter((e) => e.id !== edge.id))
 
         edgeUpdateSuccessful.current = true
