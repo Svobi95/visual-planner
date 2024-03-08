@@ -33,7 +33,7 @@ const InvisibleInput: React.FC<InvisibleInputProps> = ({
             onBlur={handleSave}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
-                handleSave()
+                void handleSave()
               }
             }}
             disabled={isLoading}

@@ -33,8 +33,6 @@ interface PlanDetailProps {
   }
 }
 const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
-  const [isEditingName, setIsEditingname] = useState(false)
-  const [updatedName, setUpdatedName] = useState('')
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false)
 
   const router = useRouter()
@@ -44,7 +42,6 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
     onSuccess: async () => {
       void apiUtils.plan.getSingle.invalidate({ id: plan.id })
       router.refresh()
-      setIsEditingname(false)
     },
     onError: (error) => {
       toast(error.message, {
