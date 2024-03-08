@@ -21,8 +21,8 @@ const FileNode: React.FC<FileNodeProps> = ({ id, data, selected }) => {
     <NodeWrapper id={id} isSelected={selected}>
       <div
         className={cn(
-          'align-center rounded-t-mdpx-4 flex flex-col gap-2 px-4 py-3',
-          selected && 'bg-core-purple-light text-core-purple-dark',
+          'align-center flex flex-col gap-2 rounded-md px-4 px-4 py-3',
+          selected && 'bg-core-purple-ultralight text-core-purple-dark',
         )}
       >
         <div className={'align-center flex gap-2 rounded-t-md'}>

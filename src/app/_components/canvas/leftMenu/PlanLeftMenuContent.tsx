@@ -11,6 +11,7 @@ import { cn } from '~/utils/common-utils'
 import TransformationsTab from './tabs/TransformationsTab'
 import DocumentsTab from './tabs/DocumentsTab'
 import ProductsTab from './tabs/ProductsTab'
+import TransformationsCard from './menuCards/TransformationCard'
 
 type SelectedTab = 'transformations' | 'documents' | 'products'
 
@@ -34,7 +35,12 @@ const PlanLeftMenuContent: React.FC = ({}) => {
 
   return (
     <div className="px-4 pt-4">
-      <div className="flex items-center justify-center gap-4">
+      <TransformationsCard
+        name="New transformation"
+        inputsCount={0}
+        outputCount={0}
+      />
+      <div className="mt-4 flex items-center justify-center gap-4">
         {TABS.map((tab) => (
           <div
             key={tab.name}

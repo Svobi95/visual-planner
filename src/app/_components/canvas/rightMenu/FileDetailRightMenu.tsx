@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
 import { Input } from '../../catalyst/input'
 import { Textarea } from '../../catalyst/textarea'
+import InvisibleInput from '../../elements/InvisibleInput'
 
 interface FileDetailRightMenuProps {
   fileId: string
@@ -15,8 +16,6 @@ interface FileDetailRightMenuProps {
 const FileDetailRightMenu: React.FC<FileDetailRightMenuProps> = ({
   fileId,
 }) => {
-  const [isEditingName, setIsEditingname] = useState(false)
-  const [updatedName, setUpdatedName] = useState('')
   const [updatedDescription, setUpdatedDesctiption] = useState<
     string | undefined
   >()
@@ -34,7 +33,6 @@ const FileDetailRightMenu: React.FC<FileDetailRightMenuProps> = ({
         id: fileId,
       })
       router.refresh()
-      setIsEditingname(false)
     },
     onError: (error) => {
       toast(error.message, {
@@ -72,8 +70,10 @@ const FileDetailRightMenu: React.FC<FileDetailRightMenuProps> = ({
     },
   })
 
-  const handleSaveNewName = () => {
-    updateNameMutation.mutate({ id: fileId, name: updatedName })
+  const handleSaveNewName = async (newValue: string): Promise<void> => {
+    await updateNameMutation.mutateAsync({ id: fileId, name: newValue })
+
+    return
   }
 
   const handleSaveNewDescription = () => {
@@ -104,42 +104,11 @@ const FileDetailRightMenu: React.FC<FileDetailRightMenuProps> = ({
         <>
           {fileData ? (
             <>
-              {isEditingName ? (
-                <>
-                  <input
-                    name="name"
-                    className="!sm:text-2xl !border-0 bg-transparent p-0 text-xl text-content-primary !outline-none !ring-0 dark:text-content-primary"
-                    value={updatedName}
-                    onChange={(event) => setUpdatedName(event.target.value)}
-                    onBlur={handleSaveNewName}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
-                        handleSaveNewName()
-                      }
-                    }}
-                    disabled={updateNameMutation.isLoading}
-                    autoFocus
-                    onFocus={(e) => {
-                      e.target.select()
-                    }}
-                  />
-                  {updateNameMutation.isLoading && (
-                    <Icon size="md">
-                      <LoadingSpinner />
-                    </Icon>
-                  )}
-                </>
-              ) : (
-                <Text
-                  className="text-xl"
-                  onClick={() => {
-                    setUpdatedName(fileData.name)
-                    setIsEditingname(true)
-                  }}
-                >
-                  {fileData.name}
-                </Text>
-              )}
+              <InvisibleInput
+                value={fileData.name}
+                onSaveValue={handleSaveNewName}
+                isLoading={updateNameMutation.isLoading}
+              />
 
               <Textarea
                 value={updatedDescription ?? fileData.fileDescription ?? ''}
@@ -150,11 +119,6 @@ const FileDetailRightMenu: React.FC<FileDetailRightMenuProps> = ({
                 placeholder="Write your text"
                 label={<Text className="text-sm">File description</Text>}
                 onBlur={handleSaveNewDescription}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    handleSaveNewDescription()
-                  }
-                }}
               />
 
               <Input

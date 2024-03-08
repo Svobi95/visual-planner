@@ -1,11 +1,12 @@
 import { Text } from '../../catalyst/text'
 import { Select } from '../../catalyst/select'
 import { api } from '~/trpc/react'
-import { type ChangeEvent, useState } from 'react'
+import { type ChangeEvent } from 'react'
 import { Icon } from '../../elements/Icon'
 import { LoadingSpinner } from '../../elements/LoadingSpinner'
 import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
+import InvisibleInput from '../../elements/InvisibleInput'
 
 interface TransformationDetailRightMenuProps {
   transformationId: string
@@ -14,8 +15,6 @@ interface TransformationDetailRightMenuProps {
 const TransformationDetailRightMenu: React.FC<
   TransformationDetailRightMenuProps
 > = ({ transformationId }) => {
-  const [isEditingName, setIsEditingname] = useState(false)
-  const [updatedName, setUpdatedName] = useState('')
   const router = useRouter()
   const apiUtils = api.useUtils()
 
@@ -32,7 +31,6 @@ const TransformationDetailRightMenu: React.FC<
         id: transformationId,
       })
       router.refresh()
-      setIsEditingname(false)
     },
     onError: (error) => {
       toast(error.message, {
@@ -47,7 +45,6 @@ const TransformationDetailRightMenu: React.FC<
         id: transformationId,
       })
       router.refresh()
-      setIsEditingname(false)
     },
     onError: (error) => {
       toast(error.message, {
@@ -56,8 +53,13 @@ const TransformationDetailRightMenu: React.FC<
     },
   })
 
-  const handleSaveNewName = () => {
-    updateNameMutation.mutate({ id: transformationId, name: updatedName })
+  const handleSaveNewName = async (newValue: string): Promise<void> => {
+    await updateNameMutation.mutateAsync({
+      id: transformationId,
+      name: newValue,
+    })
+
+    return
   }
 
   const handleStationChanged = (event: ChangeEvent<HTMLSelectElement>) => {
@@ -78,42 +80,12 @@ const TransformationDetailRightMenu: React.FC<
         <>
           {transformation ? (
             <>
-              {isEditingName ? (
-                <>
-                  <input
-                    name="name"
-                    className="!sm:text-2xl !border-0 bg-transparent p-0 text-xl text-content-primary !outline-none !ring-0 dark:text-content-primary"
-                    value={updatedName}
-                    onChange={(event) => setUpdatedName(event.target.value)}
-                    onBlur={handleSaveNewName}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
-                        handleSaveNewName()
-                      }
-                    }}
-                    disabled={updateNameMutation.isLoading}
-                    autoFocus
-                    onFocus={(e) => {
-                      e.target.select()
-                    }}
-                  />
-                  {updateNameMutation.isLoading && (
-                    <Icon size="md">
-                      <LoadingSpinner />
-                    </Icon>
-                  )}
-                </>
-              ) : (
-                <Text
-                  className="text-xl"
-                  onClick={() => {
-                    setUpdatedName(transformation.name)
-                    setIsEditingname(true)
-                  }}
-                >
-                  {transformation.name}
-                </Text>
-              )}
+              <InvisibleInput
+                value={transformation.name}
+                onSaveValue={handleSaveNewName}
+                isLoading={updateNameMutation.isLoading}
+              />
+
               <Text className="text-xs font-medium text-content-secondary dark:text-content-secondary">
                 {transformation.transformationDefinitionInputs.length ?? 0}{' '}
                 Inputs /{' '}

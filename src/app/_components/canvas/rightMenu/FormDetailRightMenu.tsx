@@ -1,6 +1,5 @@
 import { Text } from '../../catalyst/text'
 import { api } from '~/trpc/react'
-import { useState } from 'react'
 import { Icon } from '../../elements/Icon'
 import { LoadingSpinner } from '../../elements/LoadingSpinner'
 import { useRouter } from 'next/navigation'
@@ -14,6 +13,7 @@ import {
 import { ChevronDownIcon } from '@heroicons/react/16/solid'
 import { type FormInputType } from '@prisma/client'
 import FormFieldsList from '../../digitals/form/FormFieldsList'
+import InvisibleInput from '../../elements/InvisibleInput'
 
 interface FormDetailRightMenuProps {
   formId: string
@@ -22,8 +22,6 @@ interface FormDetailRightMenuProps {
 const FormDetailRightMenu: React.FC<FormDetailRightMenuProps> = ({
   formId,
 }) => {
-  const [isEditingName, setIsEditingname] = useState(false)
-  const [updatedName, setUpdatedName] = useState('')
   const router = useRouter()
   const apiUtils = api.useUtils()
 
@@ -37,7 +35,6 @@ const FormDetailRightMenu: React.FC<FormDetailRightMenuProps> = ({
         id: formId,
       })
       router.refresh()
-      setIsEditingname(false)
     },
     onError: (error) => {
       toast(error.message, {
@@ -52,7 +49,6 @@ const FormDetailRightMenu: React.FC<FormDetailRightMenuProps> = ({
         id: formId,
       })
       router.refresh()
-      setIsEditingname(false)
     },
     onError: (error) => {
       toast(error.message, {
@@ -61,8 +57,10 @@ const FormDetailRightMenu: React.FC<FormDetailRightMenuProps> = ({
     },
   })
 
-  const handleSaveNewName = () => {
-    updateNameMutation.mutate({ id: formId, name: updatedName })
+  const handleSaveNewName = async (newValue: string): Promise<void> => {
+    await updateNameMutation.mutateAsync({ id: formId, name: newValue })
+
+    return
   }
 
   const handleAddFormField = (type: FormInputType) => {
@@ -79,42 +77,11 @@ const FormDetailRightMenu: React.FC<FormDetailRightMenuProps> = ({
         <>
           {formData ? (
             <>
-              {isEditingName ? (
-                <>
-                  <input
-                    name="name"
-                    className="!sm:text-2xl !border-0 bg-transparent p-0 text-xl text-content-primary !outline-none !ring-0 dark:text-content-primary"
-                    value={updatedName}
-                    onChange={(event) => setUpdatedName(event.target.value)}
-                    onBlur={handleSaveNewName}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
-                        handleSaveNewName()
-                      }
-                    }}
-                    disabled={updateNameMutation.isLoading}
-                    autoFocus
-                    onFocus={(e) => {
-                      e.target.select()
-                    }}
-                  />
-                  {updateNameMutation.isLoading && (
-                    <Icon size="md">
-                      <LoadingSpinner />
-                    </Icon>
-                  )}
-                </>
-              ) : (
-                <Text
-                  className="text-xl"
-                  onClick={() => {
-                    setUpdatedName(formData.name)
-                    setIsEditingname(true)
-                  }}
-                >
-                  {formData.name}
-                </Text>
-              )}
+              <InvisibleInput
+                value={formData.name}
+                onSaveValue={handleSaveNewName}
+                isLoading={updateNameMutation.isLoading}
+              />
 
               <Dropdown>
                 <DropdownButton

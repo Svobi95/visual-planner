@@ -21,10 +21,10 @@ import { Text } from '../catalyst/text'
 import { useState } from 'react'
 import DeletePlanModal from './DeletePlanModal'
 import { api } from '~/trpc/react'
-import { LoadingSpinner } from '../elements/LoadingSpinner'
 import { toast } from 'react-toastify'
 import PlanCanvas from '../canvas/PlanCanvas'
 import { type TransformationWithInputsAndOutputs } from '~/types/types'
+import InvisibleInput from '../elements/InvisibleInput'
 
 interface PlanDetailProps {
   plan: PlanDefinition & {
@@ -62,8 +62,13 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
     router.push(`/projects/${plan.projectId}`)
   }
 
-  const handleSaveNewName = () => {
-    updatePlanMutation.mutate({ id: plan.id, name: updatedName })
+  const handleSaveNewName = async (newValue: string): Promise<void> => {
+    await updatePlanMutation.mutateAsync({
+      id: plan.id,
+      name: newValue,
+    })
+
+    return
   }
 
   return (
@@ -76,42 +81,11 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
               onClick={handleBackToProjectOverview}
             />
           </Icon>
-          {isEditingName ? (
-            <>
-              <input
-                name="name"
-                className="!sm:text-2xl !border-0 bg-transparent p-0 text-xl text-content-primary !outline-none !ring-0 dark:text-content-primary"
-                value={updatedName}
-                onChange={(event) => setUpdatedName(event.target.value)}
-                onBlur={handleSaveNewName}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    handleSaveNewName()
-                  }
-                }}
-                disabled={updatePlanMutation.isLoading}
-                autoFocus
-                onFocus={(e) => {
-                  e.target.select()
-                }}
-              />
-              {updatePlanMutation.isLoading && (
-                <Icon size="md">
-                  <LoadingSpinner />
-                </Icon>
-              )}
-            </>
-          ) : (
-            <Text
-              className="!sm:text-2xl text-xl"
-              onClick={() => {
-                setUpdatedName(plan.name)
-                setIsEditingname(true)
-              }}
-            >
-              {plan.name}
-            </Text>
-          )}
+          <InvisibleInput
+            value={plan.name}
+            onSaveValue={handleSaveNewName}
+            isLoading={updatePlanMutation.isLoading}
+          />
         </div>
 
         <div className="flex items-center gap-6">

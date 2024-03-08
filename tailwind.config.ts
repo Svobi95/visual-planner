@@ -29,6 +29,7 @@ export default {
           default: 'rgb(var(--core-purple) / <alpha-value> )',
           dark: 'rgb(var(--core-purple-dark) / <alpha-value> )',
           light: 'rgb(var(--core-purple-light) / <alpha-value> )',
+          ultralight: 'rgb(var(--core-purple-ultralight) / <alpha-value> )',
         },
       },
       button: {
