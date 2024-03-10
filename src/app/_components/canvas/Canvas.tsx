@@ -1,13 +1,342 @@
-import { Button } from '../catalyst/button'
+'use client'
+
+import { type DragEvent, useCallback, useRef, useState } from 'react'
+import ReactFlow, {
+  Background,
+  useNodesState,
+  type ReactFlowInstance,
+  useEdgesState,
+  addEdge,
+  type Connection,
+  type Edge,
+  type Node,
+  MarkerType,
+  useOnSelectionChange,
+  updateEdge,
+} from 'reactflow'
+import { v4 as uuidv4 } from 'uuid'
+import CanvasControls from './CanvasControls'
+import TransformationNode from './nodes/TransformationNode'
+import {
+  type NodeType,
+  type ReactFlowNode,
+  nodeTypes,
+} from '../../../types/types'
+import { toast } from 'react-toastify'
+import FileNode from './nodes/FileNode'
+import FormNode from './nodes/FormNode'
+import {
+  type ChangedConnectionData,
+  type NewConnectionData,
+  type NodeAddedData,
+  type NodeMovedData,
+  type RemovedConnectionData,
+} from '~/types/canvas-types'
 
 interface CanvasProps {
-  onShowRightMenu: () => void
+  defaultNodes: Node[]
+  defaultEdges: Edge[]
+  onNodeAdded: (data: NodeAddedData) => Promise<boolean>
+  onNodeMoved: (data: NodeMovedData) => Promise<boolean>
+  onNewConnection: (data: NewConnectionData) => Promise<boolean>
+  onConnectionChanged: (data: ChangedConnectionData) => Promise<boolean>
+  onConnectionRemoved: (data: RemovedConnectionData) => Promise<boolean>
+  onNodeSelectionChange: (
+    id: string | undefined,
+    type: NodeType | undefined,
+  ) => void
 }
 
-const Canvas: React.FC<CanvasProps> = ({ onShowRightMenu }) => {
+const customNodes = {
+  transformation: TransformationNode,
+  file: FileNode,
+  form: FormNode,
+}
+
+const MARKER_SETTINGS = {
+  type: MarkerType.Arrow,
+  width: 40,
+  height: 40,
+  color: '#7E22CE',
+}
+
+const Canvas: React.FC<CanvasProps> = ({
+  defaultNodes,
+  defaultEdges,
+  onNodeAdded,
+  onNodeMoved,
+  onNewConnection,
+  onConnectionChanged,
+  onConnectionRemoved,
+  onNodeSelectionChange,
+}) => {
+  const edgeUpdateSuccessful = useRef(true)
+  const reactFlowWrapper = useRef(null)
+  const [reactFlowInstance, setReactFlowInstance] =
+    useState<ReactFlowInstance | null>(null)
+  const [nodes, setNodes, onNodesChange] = useNodesState(defaultNodes)
+  const [edges, setEdges, onEdgesChange] = useEdgesState(defaultEdges)
+  const [isLocked, setIsLocked] = useState(false)
+
+  useOnSelectionChange({
+    onChange: ({ nodes }) => {
+      const selectedNode = nodes.find((node) => node.id)
+      onNodeSelectionChange(selectedNode?.id, selectedNode?.type as NodeType)
+    },
+  })
+
+  const isValidConnection = (sourceNode: Node, targetNode: Node) => {
+    return !(
+      sourceNode.type === targetNode.type ||
+      (sourceNode.type !== 'transformation' &&
+        targetNode.type !== 'transformation')
+    )
+  }
+
+  const onDragOver = useCallback((event: DragEvent) => {
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'move'
+  }, [])
+
+  const onDrop = useCallback(
+    async (event: DragEvent) => {
+      event.preventDefault()
+
+      if (!reactFlowInstance) return
+
+      const type = event.dataTransfer.getData('nodeType') as NodeType
+      const name = event.dataTransfer.getData('name')
+
+      // check if the dropped element is valid
+      if (typeof type === 'undefined' || !type || !nodeTypes.includes(type)) {
+        return
+      }
+
+      // reactFlowInstance.project was renamed to reactFlowInstance.screenToFlowPosition
+      // and you don't need to subtract the reactFlowBounds.left/top anymore
+      // details: https://reactflow.dev/whats-new/2023-11-10
+      const position = reactFlowInstance.screenToFlowPosition({
+        x: event.clientX,
+        y: event.clientY,
+      })
+      const newNode: ReactFlowNode = {
+        id: uuidv4(),
+        type,
+        position,
+        data: {
+          name: name,
+        },
+      }
+
+      setNodes((nds) => nds.concat(newNode))
+
+      const result = await onNodeAdded({
+        id: newNode.id,
+        name,
+        type,
+        xCoordinate: position.x,
+        yCoordinate: position.y,
+      })
+
+      // If server returns error, revert changes
+      if (!result) {
+        setNodes((nds) => nds.filter((node) => node.id !== newNode.id))
+      }
+    },
+    [reactFlowInstance],
+  )
+
+  const onConnect = useCallback(
+    async (params: Edge | Connection) => {
+      if (!params.source || !params.target) return
+      const sourceNode = nodes.find((node) => node.id === params.source)
+      const targetNode = nodes.find((node) => node.id === params.target)
+
+      // Nodes not found
+      if (!sourceNode || !targetNode) {
+        toast('Nodes not found', { type: 'error' })
+        return
+      }
+
+      // Invalid connection if the nodes are of the same type or one of it is not transformation
+      if (!isValidConnection(sourceNode, targetNode)) {
+        toast('Invalid connection', { type: 'error' })
+        return
+      }
+
+      const edgeId = `${params.source}-${params.target}`
+      setEdges((eds) =>
+        addEdge(
+          {
+            ...params,
+            id: edgeId,
+            markerEnd: MARKER_SETTINGS,
+            animated: true,
+            style: { stroke: '#7E22CE' },
+          },
+          eds,
+        ),
+      )
+
+      try {
+        const result = await onNewConnection({
+          source: { id: sourceNode.id, type: sourceNode.type as NodeType },
+          target: { id: targetNode.id, type: targetNode.type as NodeType },
+        })
+
+        // If server returns error, revert changes
+        if (!result) {
+          setEdges((edges) => edges.filter((edge) => edge.id !== edgeId))
+        }
+      } catch {
+        setEdges((edges) => edges.filter((edge) => edge.id !== edgeId))
+      }
+    },
+    [setEdges, nodes],
+  )
+
+  const onEdgeUpdateStart = useCallback(() => {
+    edgeUpdateSuccessful.current = false
+  }, [])
+
+  const onEdgeUpdate = useCallback(
+    async (oldEdge: Edge, newConnection: Connection) => {
+      const oldSourceNode = nodes.find((node) => node.id === oldEdge.source)
+      const oldTargetNode = nodes.find((node) => node.id === oldEdge.target)
+
+      const newSourceNode = nodes.find(
+        (node) => node.id === newConnection.source,
+      )
+      const newTargetNode = nodes.find(
+        (node) => node.id === newConnection.target,
+      )
+
+      if (!oldSourceNode || !oldTargetNode || !newSourceNode || !newTargetNode)
+        return
+
+      // Invalid connection if the nodes are of the same type or one of it is not transformation
+      if (!isValidConnection(newSourceNode, newTargetNode)) {
+        toast('Invalid connection', { type: 'error' })
+        return
+      }
+
+      const oldEdges = [...edges]
+      edgeUpdateSuccessful.current = true
+      setEdges((els) => updateEdge(oldEdge, newConnection, els))
+
+      const result = await onConnectionChanged({
+        oldConnection: {
+          source: {
+            id: oldSourceNode.id,
+            type: oldSourceNode.type as NodeType,
+          },
+          target: {
+            id: oldTargetNode.id,
+            type: oldTargetNode.type as NodeType,
+          },
+        },
+        newConnection: {
+          source: {
+            id: newSourceNode.id,
+            type: newSourceNode.type as NodeType,
+          },
+          target: {
+            id: newTargetNode.id,
+            type: newTargetNode.type as NodeType,
+          },
+        },
+      })
+
+      // If server returns error, revert changes
+      if (!result) {
+        setEdges(oldEdges)
+      }
+    },
+    [],
+  )
+
+  const onEdgeUpdateEnd = useCallback(
+    async (_: MouseEvent | TouchEvent, edge: Edge) => {
+      if (!edgeUpdateSuccessful.current) {
+        const sourceNode = nodes.find((node) => node.id === edge.source)
+        const targetNode = nodes.find((node) => node.id === edge.target)
+
+        // Nodes not found
+        if (!sourceNode || !targetNode) {
+          toast('Nodes not found', { type: 'error' })
+          return
+        }
+
+        // Invalid connection if the nodes are of the same type or one of it is not transformation
+        if (!isValidConnection(sourceNode, targetNode)) {
+          toast('Invalid connection', { type: 'error' })
+          return
+        }
+
+        const oldEdges = [...edges]
+
+        setEdges((eds) => eds.filter((e) => e.id !== edge.id))
+
+        edgeUpdateSuccessful.current = true
+
+        const result = await onConnectionRemoved({
+          source: {
+            id: sourceNode.id,
+            type: sourceNode.type as NodeType,
+          },
+          target: {
+            id: targetNode.id,
+            type: targetNode.type as NodeType,
+          },
+        })
+
+        // If server returns error, revert changes
+        if (!result) {
+          setEdges(oldEdges)
+        }
+      }
+    },
+    [],
+  )
+
+  const onNodeDragStop = async (event: React.MouseEvent, node: Node) => {
+    void onNodeMoved({
+      id: node.id,
+      type: node.type as NodeType,
+      xCoordinate: node.position.x,
+      yCoordinate: node.position.y,
+    })
+  }
+
   return (
-    <div className="h-full w-full">
-      <Button onClick={onShowRightMenu}>Right menu</Button>
+    <div className="h-full w-full" ref={reactFlowWrapper}>
+      <ReactFlow
+        nodeTypes={customNodes}
+        nodes={nodes}
+        edges={edges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
+        onInit={setReactFlowInstance}
+        onDrop={onDrop}
+        onDragOver={onDragOver}
+        onEdgeUpdate={onEdgeUpdate}
+        onEdgeUpdateStart={onEdgeUpdateStart}
+        onEdgeUpdateEnd={onEdgeUpdateEnd}
+        onNodeDragStop={onNodeDragStop}
+        edgesUpdatable={!isLocked}
+        edgesFocusable={!isLocked}
+        nodesDraggable={!isLocked}
+        nodesConnectable={!isLocked}
+        nodesFocusable={!isLocked}
+        panOnDrag={!isLocked}
+      >
+        <Background />
+        <CanvasControls
+          isLocked={isLocked}
+          toggleLocked={() => setIsLocked((prev) => !prev)}
+        />
+      </ReactFlow>
     </div>
   )
 }

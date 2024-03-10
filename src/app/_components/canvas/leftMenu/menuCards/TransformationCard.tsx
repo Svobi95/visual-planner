@@ -1,7 +1,8 @@
 import { ArrowPathRoundedSquareIcon } from '@heroicons/react/16/solid'
-import MenuCardWrapper from '../canvas/MenuCardWrapper'
-import { Text } from '../catalyst/text'
-import { Icon } from '../elements/Icon'
+import MenuCardWrapper from '../MenuCardWrapper'
+import { Text } from '../../../catalyst/text'
+import { Icon } from '../../../elements/Icon'
+import { type DragEvent } from 'react'
 
 interface TransformationsCardProps {
   name: string
@@ -13,9 +14,18 @@ const TransformationsCard: React.FC<TransformationsCardProps> = ({
   inputsCount,
   outputCount,
 }) => {
+  const onDragStart = (event: DragEvent) => {
+    event.dataTransfer.setData('nodeType', 'transformation')
+    event.dataTransfer.setData('name', 'New transformation')
+  }
+
   return (
     <MenuCardWrapper dashedBorder size="default">
-      <div className="h-full w-full">
+      <div
+        className="h-full w-full"
+        onDragStart={(event) => onDragStart(event)}
+        draggable
+      >
         <div className="flex gap-2 font-medium">
           <Icon size="md">
             <ArrowPathRoundedSquareIcon />

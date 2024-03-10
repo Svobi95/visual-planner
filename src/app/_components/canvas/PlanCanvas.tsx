@@ -1,0 +1,340 @@
+'use client'
+import { useState } from 'react'
+import LeftMenuWrapper from './leftMenu/LeftMenuWrapper'
+import PlanLeftMenuContent from './leftMenu/PlanLeftMenuContent'
+import RightMenuWrapper from './rightMenu/RightMenuWrapper'
+import Canvas from './Canvas'
+import { type PlanDefinitionUnassignedDigitalEntity } from '@prisma/client'
+import {
+  getAllEdgesFromTransformations,
+  getAllNodesFromTransformations,
+  getAllNodesFromUnassignedEntities,
+} from '~/utils/canvas-utils'
+import {
+  type NodeType,
+  type TransformationWithInputsAndOutputs,
+} from '../../../types/types'
+import { api } from '~/trpc/react'
+import { toast } from 'react-toastify'
+import TransformationDetailRightMenu from './rightMenu/TransformationDetailRightMenu'
+import FormDetailRightMenu from './rightMenu/FormDetailRightMenu'
+import FileDetailRightMenu from './rightMenu/FileDetailRightMenu'
+import {
+  type ChangedConnectionData,
+  type NewConnectionData,
+  type NodeAddedData,
+  type NodeMovedData,
+  type RemovedConnectionData,
+} from '~/types/canvas-types'
+
+interface PlanCanvasProps {
+  planId: string
+  unasignedEntities: PlanDefinitionUnassignedDigitalEntity[]
+  transformations: TransformationWithInputsAndOutputs[]
+}
+
+const PlanCanvas: React.FC<PlanCanvasProps> = ({
+  planId,
+  unasignedEntities,
+  transformations,
+}) => {
+  const [selectedNode, setSelectedNode] = useState<
+    { id: string; type: NodeType } | undefined
+  >(undefined)
+
+  const createTransformationMutation = api.transformation.create.useMutation()
+  const createUnassignedEntityMutation =
+    api.plan.addUnassignedEntity.useMutation()
+
+  const updateTransformationCoordinatesMutation =
+    api.transformation.updateCoordinates.useMutation()
+  const updateEnityCoordinatesMutation =
+    api.plan.updateCoordinatesOfEntity.useMutation()
+
+  const addInputMutation = api.transformation.addInput.useMutation()
+  const addOutputMutation = api.transformation.addOutput.useMutation()
+
+  const updateInputMutation = api.transformation.updateInput.useMutation()
+  const updateOutputMutation = api.transformation.updateOutput.useMutation()
+
+  const updateEntityToNewInputMutation =
+    api.transformation.updateEntityToNewInput.useMutation()
+  const updateEntityToNewOutputMutation =
+    api.transformation.updateEntityToNewOutput.useMutation()
+
+  const removeInputMutation = api.transformation.removeInput.useMutation()
+  const removeOutputMutation = api.transformation.removeOuput.useMutation()
+
+  const onNodeAdded = async (data: NodeAddedData): Promise<boolean> => {
+    if (data.type === 'transformation') {
+      try {
+        await createTransformationMutation.mutateAsync({
+          id: data.id,
+          name: data.name,
+          planId: planId,
+          xCoordinate: data.xCoordinate,
+          yCoordinate: data.yCoordinate,
+        })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    } else {
+      try {
+        await createUnassignedEntityMutation.mutateAsync({
+          planId: planId,
+          entityId: data.id,
+          entityName: data.name,
+          entityXCoordinate: data.xCoordinate,
+          entityYCoordinate: data.yCoordinate,
+          entityType: data.type === 'file' ? 'File' : 'Form',
+        })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    }
+  }
+
+  const onNodeMoved = async (data: NodeMovedData): Promise<boolean> => {
+    if (data.type === 'transformation') {
+      try {
+        await updateTransformationCoordinatesMutation.mutateAsync({
+          id: data.id,
+          xCoordinate: data.xCoordinate,
+          yCoordinate: data.yCoordinate,
+        })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    } else {
+      try {
+        await updateEnityCoordinatesMutation.mutateAsync({
+          id: data.id,
+          entityType: data.type,
+          xCoordinate: data.xCoordinate,
+          yCoordinate: data.yCoordinate,
+        })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    }
+  }
+
+  const onNewConnection = async (data: NewConnectionData): Promise<boolean> => {
+    // Create output for transformation
+    if (
+      data.source.type === 'transformation' &&
+      data.target.type !== 'transformation'
+    ) {
+      try {
+        await addOutputMutation.mutateAsync({
+          transformationId: data.source.id,
+          outputEntityId: data.target.id,
+          outputEntityType: data.target.type,
+        })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    }
+
+    // Create input for transformation
+    if (
+      data.target.type === 'transformation' &&
+      data.source.type !== 'transformation'
+    ) {
+      try {
+        await addInputMutation.mutateAsync({
+          transformationId: data.target.id,
+          inputEntityId: data.source.id,
+          inputEntityType: data.source.type,
+        })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    }
+
+    return false
+  }
+
+  const onConnectionChanged = async (
+    data: ChangedConnectionData,
+  ): Promise<boolean> => {
+    // This method tirggers, when user drags arrow to another node
+    // so that means that either the source node or the target node are going to be the same
+    const isSameSource =
+      data.oldConnection.source.id === data.newConnection.source.id
+
+    if (isSameSource) {
+      // If source is the same and source type is transformation, update transformation output to new entity
+      if (data.newConnection.source.type === 'transformation') {
+        try {
+          await updateOutputMutation.mutateAsync({
+            newEntityId: data.newConnection.target.id,
+            newEntityType: data.newConnection.target.type as 'file' | 'form',
+            oldEntityId: data.oldConnection.target.id,
+            oldEntityType: data.oldConnection.target.type as 'file' | 'form',
+            transformationId: data.newConnection.source.id,
+          })
+          return true
+        } catch {
+          toast('Something went wrong', { type: 'error' })
+          return false
+        }
+      }
+      // If source is the same and source type isn't transformation, update the entity to another transformation input
+      else {
+        try {
+          await updateEntityToNewInputMutation.mutateAsync({
+            inputEntityId: data.newConnection.source.id,
+            inputEntityType: data.newConnection.source.type,
+            newTransformationId: data.newConnection.target.id,
+            oldTransformationId: data.oldConnection.target.id,
+          })
+          return true
+        } catch {
+          toast('Something went wrong', { type: 'error' })
+          return false
+        }
+      }
+    } else {
+      // If target is the same and target type is transformation, update transformation input to new entity
+      if (data.newConnection.target.type === 'transformation') {
+        try {
+          await updateInputMutation.mutateAsync({
+            newEntityId: data.newConnection.source.id,
+            newEntityType: data.newConnection.source.type as 'file' | 'form',
+            oldEntityId: data.oldConnection.source.id,
+            oldEntityType: data.oldConnection.source.type as 'file' | 'form',
+            transformationId: data.newConnection.target.id,
+          })
+          return true
+        } catch {
+          toast('Something went wrong', { type: 'error' })
+          return false
+        }
+      }
+      // If target is the same and target type isn't transformation, update the entity to another transformation output
+      else {
+        try {
+          await updateEntityToNewOutputMutation.mutateAsync({
+            outputEntityId: data.newConnection.target.id,
+            outputEntityType: data.newConnection.target.type,
+            newTransformationId: data.newConnection.source.id,
+            oldTransformationId: data.oldConnection.source.id,
+          })
+          return true
+        } catch {
+          toast('Something went wrong', { type: 'error' })
+          return false
+        }
+      }
+    }
+  }
+
+  const onConnectionRemoved = async (data: RemovedConnectionData) => {
+    if (
+      data.source.type === 'transformation' &&
+      data.target.type !== 'transformation'
+    ) {
+      try {
+        await removeOutputMutation.mutateAsync({
+          transformationId: data.source.id,
+          outputEntityId: data.target.id,
+          outputEntityType: data.target.type,
+        })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    }
+
+    if (
+      data.target.type === 'transformation' &&
+      data.source.type !== 'transformation'
+    ) {
+      try {
+        await removeInputMutation.mutateAsync({
+          transformationId: data.target.id,
+          inputEntityId: data.source.id,
+          inputEntityType: data.source.type,
+        })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    }
+
+    return false
+  }
+
+  const onNodeSelectionChange = (
+    id: string | undefined,
+    type: NodeType | undefined,
+  ) => {
+    if (!id || !type) {
+      setSelectedNode(undefined)
+      return
+    }
+
+    setSelectedNode({ id, type })
+  }
+
+  return (
+    <div className="flex flex-1 border-t border-border-primary">
+      <LeftMenuWrapper>
+        <PlanLeftMenuContent />
+      </LeftMenuWrapper>
+      <div className="flex-1">
+        <Canvas
+          defaultNodes={[
+            ...getAllNodesFromTransformations(transformations),
+            ...getAllNodesFromUnassignedEntities(unasignedEntities),
+          ]}
+          defaultEdges={getAllEdgesFromTransformations(transformations)}
+          onNodeAdded={onNodeAdded}
+          onNodeMoved={onNodeMoved}
+          onNewConnection={onNewConnection}
+          onConnectionChanged={onConnectionChanged}
+          onConnectionRemoved={onConnectionRemoved}
+          onNodeSelectionChange={onNodeSelectionChange}
+        />
+      </div>
+      {selectedNode && (
+        <RightMenuWrapper>
+          {selectedNode.type === 'transformation' && (
+            <TransformationDetailRightMenu transformationId={selectedNode.id} />
+          )}
+          {selectedNode.type === 'form' && (
+            <FormDetailRightMenu formId={selectedNode.id} />
+          )}
+          {selectedNode.type === 'file' && (
+            <FileDetailRightMenu fileId={selectedNode.id} />
+          )}
+        </RightMenuWrapper>
+      )}
+    </div>
+  )
+}
+
+export default PlanCanvas

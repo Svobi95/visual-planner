@@ -1,5 +1,9 @@
 import { z } from 'zod'
 
+export const getSingleStationSchema = z.object({
+  id: z.string(),
+})
+
 export const deleteStationSchema = z.object({
   id: z.string(),
 })

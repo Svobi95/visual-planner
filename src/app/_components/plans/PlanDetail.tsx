@@ -1,6 +1,9 @@
 'use client'
 
-import { type PlanDefinition } from '@prisma/client'
+import {
+  type PlanDefinitionUnassignedDigitalEntity,
+  type PlanDefinition,
+} from '@prisma/client'
 import {
   Dropdown,
   DropdownButton,
@@ -18,22 +21,20 @@ import { Text } from '../catalyst/text'
 import { useState } from 'react'
 import DeletePlanModal from './DeletePlanModal'
 import { api } from '~/trpc/react'
-import { LoadingSpinner } from '../elements/LoadingSpinner'
 import { toast } from 'react-toastify'
-import Canvas from '../canvas/Canvas'
-import PlanLeftMenuContent from './PlanLeftMenuContent'
-import PlanRightMenuContent from './PlanRightMenuContent'
-import LeftMenuWrapper from '../canvas/LeftMenuWrapper'
-import RightMenuWrapper from '../canvas/RightMenuWrapper'
+import PlanCanvas from '../canvas/PlanCanvas'
+import { type TransformationWithInputsAndOutputs } from '~/types/types'
+import InvisibleInput from '../elements/InvisibleInput'
 
 interface PlanDetailProps {
-  plan: PlanDefinition
+  plan: PlanDefinition & {
+    planDefinitionUnassignedDigitalEntities: PlanDefinitionUnassignedDigitalEntity[]
+    transformationDefintions: TransformationWithInputsAndOutputs[]
+  }
 }
 const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
-  const [isEditingName, setIsEditingname] = useState(false)
-  const [updatedName, setUpdatedName] = useState('')
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false)
-  const [isRightMenuVisible, setIsRightMenuVisible] = useState(false)
+
   const router = useRouter()
   const apiUtils = api.useUtils()
 
@@ -41,7 +42,6 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
     onSuccess: async () => {
       void apiUtils.plan.getSingle.invalidate({ id: plan.id })
       router.refresh()
-      setIsEditingname(false)
     },
     onError: (error) => {
       toast(error.message, {
@@ -59,8 +59,13 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
     router.push(`/projects/${plan.projectId}`)
   }
 
-  const handleSaveNewName = () => {
-    updatePlanMutation.mutate({ id: plan.id, name: updatedName })
+  const handleSaveNewName = async (newValue: string): Promise<void> => {
+    await updatePlanMutation.mutateAsync({
+      id: plan.id,
+      name: newValue,
+    })
+
+    return
   }
 
   return (
@@ -73,42 +78,11 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
               onClick={handleBackToProjectOverview}
             />
           </Icon>
-          {isEditingName ? (
-            <>
-              <input
-                name="name"
-                className="!sm:text-2xl !border-0 bg-transparent p-0 text-xl text-content-primary !outline-none !ring-0 dark:text-content-primary"
-                value={updatedName}
-                onChange={(event) => setUpdatedName(event.target.value)}
-                onBlur={handleSaveNewName}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    handleSaveNewName()
-                  }
-                }}
-                disabled={updatePlanMutation.isLoading}
-                autoFocus
-                onFocus={(e) => {
-                  e.target.select()
-                }}
-              />
-              {updatePlanMutation.isLoading && (
-                <Icon size="md">
-                  <LoadingSpinner />
-                </Icon>
-              )}
-            </>
-          ) : (
-            <Text
-              className="!sm:text-2xl text-xl"
-              onClick={() => {
-                setUpdatedName(plan.name)
-                setIsEditingname(true)
-              }}
-            >
-              {plan.name}
-            </Text>
-          )}
+          <InvisibleInput
+            value={plan.name}
+            onSaveValue={handleSaveNewName}
+            isLoading={updatePlanMutation.isLoading}
+          />
         </div>
 
         <div className="flex items-center gap-6">
@@ -132,28 +106,11 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
         </div>
       </div>
 
-      <div className="flex flex-1 border-t border-border-primary">
-        <LeftMenuWrapper>
-          <PlanLeftMenuContent />
-        </LeftMenuWrapper>
-        <div className="flex-1">
-          <Canvas onShowRightMenu={() => setIsRightMenuVisible(true)} />
-        </div>
-        {isRightMenuVisible && (
-          <RightMenuWrapper>
-            <PlanRightMenuContent
-              type="transformation"
-              data={{
-                id: 'test',
-                name: 'transformation',
-                planDefinitionId: 'test',
-                externalId: 'test',
-                stationId: 'test',
-              }}
-            />
-          </RightMenuWrapper>
-        )}
-      </div>
+      <PlanCanvas
+        planId={plan.id}
+        transformations={plan.transformationDefintions}
+        unasignedEntities={plan.planDefinitionUnassignedDigitalEntities}
+      />
       {isDeleteModalVisible && (
         <DeletePlanModal
           onCancel={() => setIsDeleteModalVisible(false)}

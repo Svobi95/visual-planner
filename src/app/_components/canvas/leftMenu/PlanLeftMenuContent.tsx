@@ -5,12 +5,13 @@ import {
   CubeIcon,
   DocumentIcon,
 } from '@heroicons/react/16/solid'
-import { Icon } from '../elements/Icon'
+import { Icon } from '../../elements/Icon'
 import { useState } from 'react'
 import { cn } from '~/utils/common-utils'
-import TransformationsTab from '../transformations/TransformationsTab'
-import DocumentsTab from './DocumentsTab'
-import ProductsTab from './ProductsTab'
+import TransformationsTab from './tabs/TransformationsTab'
+import DocumentsTab from './tabs/DocumentsTab'
+import ProductsTab from './tabs/ProductsTab'
+import TransformationsCard from './menuCards/TransformationCard'
 
 type SelectedTab = 'transformations' | 'documents' | 'products'
 
@@ -34,7 +35,12 @@ const PlanLeftMenuContent: React.FC = ({}) => {
 
   return (
     <div className="px-4 pt-4">
-      <div className="flex items-center justify-center gap-4">
+      <TransformationsCard
+        name="New transformation"
+        inputsCount={0}
+        outputCount={0}
+      />
+      <div className="mt-4 flex items-center justify-center gap-4">
         {TABS.map((tab) => (
           <div
             key={tab.name}
@@ -45,7 +51,7 @@ const PlanLeftMenuContent: React.FC = ({}) => {
             )}
             onClick={() => setSelectedTab(tab.name)}
           >
-            <div className="hover:bg-background-tertiary-default flex h-full w-full cursor-pointer items-center justify-center rounded-lg ">
+            <div className="flex h-full w-full cursor-pointer items-center justify-center rounded-lg hover:bg-background-tertiary-default ">
               <Icon size="md">{tab.icon}</Icon>
             </div>
           </div>

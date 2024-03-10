@@ -2,6 +2,8 @@ import { createTRPCRouter } from '~/server/api/trpc'
 import { projectRouter } from './routers/project'
 import { planRouter } from './routers/plan'
 import { stationRouter } from './routers/station'
+import { transformationRouter } from './routers/transformation'
+import { digitalsRouter } from './routers/digitals'
 
 /**
  * This is the primary router for your server.
@@ -12,6 +14,8 @@ export const appRouter = createTRPCRouter({
   project: projectRouter,
   plan: planRouter,
   station: stationRouter,
+  transformation: transformationRouter,
+  digital: digitalsRouter,
 })
 
 // export type definition of API

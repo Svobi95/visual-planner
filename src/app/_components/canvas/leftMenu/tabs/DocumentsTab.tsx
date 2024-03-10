@@ -1,5 +1,5 @@
-import { Text } from '../catalyst/text'
-import DigitalCard from '../digitals/DigitalCard'
+import { Text } from '../../../catalyst/text'
+import DigitalCard from '../menuCards/DigitalCard'
 
 const DocumentsTab: React.FC = ({}) => {
   return (
