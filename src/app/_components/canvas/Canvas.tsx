@@ -26,6 +26,7 @@ import { toast } from 'react-toastify'
 import FileNode from './nodes/FileNode'
 import FormNode from './nodes/FormNode'
 import {
+  SimpleNode,
   type ChangedConnectionData,
   type NewConnectionData,
   type NodeAddedData,
@@ -41,10 +42,8 @@ interface CanvasProps {
   onNewConnection: (data: NewConnectionData) => Promise<boolean>
   onConnectionChanged: (data: ChangedConnectionData) => Promise<boolean>
   onConnectionRemoved: (data: RemovedConnectionData) => Promise<boolean>
-  onNodeSelectionChange: (
-    id: string | undefined,
-    type: NodeType | undefined,
-  ) => void
+  onNodeSelectionChange: (node: SimpleNode | undefined) => void
+  onDeleteNode: (node: SimpleNode) => Promise<boolean>
 }
 
 const customNodes = {
@@ -69,11 +68,13 @@ const Canvas: React.FC<CanvasProps> = ({
   onConnectionChanged,
   onConnectionRemoved,
   onNodeSelectionChange,
+  onDeleteNode,
 }) => {
   const edgeUpdateSuccessful = useRef(true)
   const reactFlowWrapper = useRef(null)
   const [reactFlowInstance, setReactFlowInstance] =
     useState<ReactFlowInstance | null>(null)
+  const [selectedNode, setSelectedNode] = useState<SimpleNode | undefined>()
   const [nodes, setNodes, onNodesChange] = useNodesState(defaultNodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState(defaultEdges)
   const [isLocked, setIsLocked] = useState(false)
@@ -81,7 +82,20 @@ const Canvas: React.FC<CanvasProps> = ({
   useOnSelectionChange({
     onChange: ({ nodes }) => {
       const selectedNode = nodes.find((node) => node.id)
-      onNodeSelectionChange(selectedNode?.id, selectedNode?.type as NodeType)
+
+      if (selectedNode) {
+        onNodeSelectionChange({
+          id: selectedNode.id,
+          type: selectedNode.type as NodeType,
+        })
+        setSelectedNode({
+          id: selectedNode.id,
+          type: selectedNode.type as NodeType,
+        })
+      } else {
+        onNodeSelectionChange(undefined)
+        setSelectedNode(undefined)
+      }
     },
   })
 
@@ -308,6 +322,24 @@ const Canvas: React.FC<CanvasProps> = ({
     })
   }
 
+  const onNodesDelete = (nodes: Node[]) => {
+    for (const node of nodes) {
+      handleDeleteNode({ id: node.id, type: node.type as NodeType })
+    }
+  }
+
+  const handleDeleteNode = async (node: SimpleNode) => {
+    const originalNodes = [...nodes]
+
+    setNodes((prevNodes) => prevNodes.filter((nde) => nde.id !== node.id))
+
+    const result = await onDeleteNode(node)
+
+    if (!result) {
+      setNodes(originalNodes)
+    }
+  }
+
   return (
     <div className="h-full w-full" ref={reactFlowWrapper}>
       <ReactFlow
@@ -324,6 +356,7 @@ const Canvas: React.FC<CanvasProps> = ({
         onEdgeUpdateStart={onEdgeUpdateStart}
         onEdgeUpdateEnd={onEdgeUpdateEnd}
         onNodeDragStop={onNodeDragStop}
+        onNodesDelete={onNodesDelete}
         edgesUpdatable={!isLocked}
         edgesFocusable={!isLocked}
         nodesDraggable={!isLocked}
@@ -335,6 +368,8 @@ const Canvas: React.FC<CanvasProps> = ({
         <CanvasControls
           isLocked={isLocked}
           toggleLocked={() => setIsLocked((prev) => !prev)}
+          selectedNode={selectedNode}
+          onDeleteNode={handleDeleteNode}
         />
       </ReactFlow>
     </div>

@@ -1,5 +1,6 @@
 import {
   addFormFieldDigitalSchema,
+  deleteEntityDigitalSchema,
   getSingleFormSchema,
   removeFormFieldDigitalSchema,
   updateFileDescriptionDigitalSchema,
@@ -248,5 +249,66 @@ export const digitalsRouter = createTRPCRouter({
       })
 
       return
+    }),
+
+  delete: publicProcedure
+    .input(deleteEntityDigitalSchema)
+    .mutation(async ({ ctx, input }) => {
+      const unassigned =
+        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
+          where: { id: input.id },
+          include: {
+            digitalEntityFormFields: true,
+          },
+        })
+
+      if (unassigned) {
+        await ctx.db.planDefinitionUnassignedDigitalEntity.delete({
+          where: { id: input.id },
+        })
+
+        return 'Success'
+      }
+      const assigned =
+        await ctx.db.transformationDefinitionDigitalEntity.findUnique({
+          where: { id: input.id },
+          include: {
+            transformationDefinitionInputs: true,
+            transformationDefinitionOutputs: true,
+          },
+        })
+
+      if (assigned) {
+        const transformationInputs =
+          await ctx.db.transformationDefinitionInput.findMany({
+            where: { digitalEntity: { id: input.id } },
+          })
+
+        // REmove all inputs where the entity is assigned
+        for (const transformationInput of transformationInputs) {
+          await ctx.db.transformationDefinitionInput.delete({
+            where: { id: transformationInput.id },
+          })
+        }
+        const transformationOutputs =
+          await ctx.db.transformationDefinitionOutput.findMany({
+            where: { digitalEntity: { id: input.id } },
+          })
+
+        // REmove all outputs where the entity is assigned
+        for (const transformationOutput of transformationOutputs) {
+          await ctx.db.transformationDefinitionOutput.delete({
+            where: { id: transformationOutput.id },
+          })
+        }
+
+        await ctx.db.transformationDefinitionDigitalEntity.delete({
+          where: { id: input.id },
+        })
+
+        return 'Success'
+      }
+
+      throw new TRPCError({ code: 'NOT_FOUND' })
     }),
 })

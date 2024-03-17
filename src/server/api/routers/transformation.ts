@@ -17,6 +17,12 @@ import {
 } from '~/validation/transformation'
 import { createTRPCRouter, publicProcedure } from '../trpc'
 import { TRPCError } from '@trpc/server'
+import {
+  PrismaClient,
+  TransformationDefinitionDigitalEntity,
+  TransformationDefinitionInput,
+  TransformationDefinitionOutput,
+} from '@prisma/client'
 
 export const transformationRouter = createTRPCRouter({
   getSingle: publicProcedure
@@ -274,17 +280,7 @@ export const transformationRouter = createTRPCRouter({
 
           // if the old entity was connected only to this transformation, it becomes unassigned
           if (numberOfEnityConnections === 1) {
-            await ctx.db.planDefinitionUnassignedDigitalEntity.create({
-              data: {
-                id: digitalEntity.id,
-                type: digitalEntity.type,
-                name: digitalEntity.name,
-                planId: planId,
-                xCoordinate: digitalEntity.xCoordinate,
-                yCoordinate: digitalEntity.yCoordinate,
-                fileTypes: digitalEntity.fileTypes ?? undefined,
-              },
-            })
+            await createUnassignedEntity(digitalEntity, planId, ctx.db)
 
             await ctx.db.transformationDefinitionDigitalEntity.delete({
               where: { id: digitalEntity.id },
@@ -362,17 +358,7 @@ export const transformationRouter = createTRPCRouter({
 
           // if the old entity was connected only to this transformation, it becomes unassigned
           if (numberOfEnityConnections === 1) {
-            await ctx.db.planDefinitionUnassignedDigitalEntity.create({
-              data: {
-                id: digitalEntity.id,
-                type: digitalEntity.type,
-                name: digitalEntity.name,
-                planId: planId,
-                xCoordinate: digitalEntity.xCoordinate,
-                yCoordinate: digitalEntity.yCoordinate,
-                fileTypes: digitalEntity.fileTypes ?? undefined,
-              },
-            })
+            await createUnassignedEntity(digitalEntity, planId, ctx.db)
 
             await ctx.db.transformationDefinitionDigitalEntity.delete({
               where: { id: digitalEntity.id },
@@ -531,17 +517,7 @@ export const transformationRouter = createTRPCRouter({
 
           // if the entity was connected only to this transformation, it becomes unassigned
           if (numberOfEnityConnections === 1) {
-            await ctx.db.planDefinitionUnassignedDigitalEntity.create({
-              data: {
-                id: digitalEntity.id,
-                type: digitalEntity.type,
-                name: digitalEntity.name,
-                planId: planId,
-                xCoordinate: digitalEntity.xCoordinate,
-                yCoordinate: digitalEntity.yCoordinate,
-                fileTypes: digitalEntity.fileTypes ?? undefined,
-              },
-            })
+            await createUnassignedEntity(digitalEntity, planId, ctx.db)
 
             await ctx.db.transformationDefinitionDigitalEntity.delete({
               where: { id: digitalEntity.id },
@@ -595,17 +571,7 @@ export const transformationRouter = createTRPCRouter({
 
           // if the entity was connected only to this transformation, it becomes unassigned
           if (numberOfEnityConnections === 1) {
-            await ctx.db.planDefinitionUnassignedDigitalEntity.create({
-              data: {
-                id: digitalEntity.id,
-                type: digitalEntity.type,
-                name: digitalEntity.name,
-                planId: planId,
-                xCoordinate: digitalEntity.xCoordinate,
-                yCoordinate: digitalEntity.yCoordinate,
-                fileTypes: digitalEntity.fileTypes ?? undefined,
-              },
-            })
+            await createUnassignedEntity(digitalEntity, planId, ctx.db)
 
             await ctx.db.transformationDefinitionDigitalEntity.delete({
               where: { id: digitalEntity.id },
@@ -624,8 +590,151 @@ export const transformationRouter = createTRPCRouter({
   delete: publicProcedure
     .input(deleteTransformationSchema)
     .mutation(async ({ ctx, input }) => {
+      const transformation = await ctx.db.transformationDefinition.findUnique({
+        where: { id: input.id },
+        include: {
+          transformationDefinitionInputs: {
+            include: {
+              digitalEntity: {
+                include: {
+                  transformationDefinitionInputs: true,
+                  transformationDefinitionOutputs: true,
+                },
+              },
+            },
+          },
+          transformationDefinitionOutputs: {
+            include: {
+              digitalEntity: {
+                include: {
+                  transformationDefinitionInputs: true,
+                  transformationDefinitionOutputs: true,
+                },
+              },
+            },
+          },
+        },
+      })
+
+      if (!transformation) {
+        throw new TRPCError({ code: 'NOT_FOUND' })
+      }
+
+      for (const transformationInput of transformation.transformationDefinitionInputs) {
+        await deleteInputsEntities(
+          transformationInput,
+          transformation.id,
+          transformation.planDefinitionId,
+          ctx.db,
+        )
+      }
+
+      for (const transformationOutput of transformation.transformationDefinitionOutputs) {
+        await deleteOutputsEntities(
+          transformationOutput,
+          transformation.id,
+          transformation.planDefinitionId,
+          ctx.db,
+        )
+      }
+
       await ctx.db.transformationDefinition.delete({ where: { id: input.id } })
 
       return 'Success'
     }),
 })
+
+const deleteInputsEntities = async (
+  input: TransformationDefinitionInput & {
+    digitalEntity:
+      | (TransformationDefinitionDigitalEntity & {
+          transformationDefinitionInputs: TransformationDefinitionInput[]
+          transformationDefinitionOutputs: TransformationDefinitionOutput[]
+        })
+      | null
+  },
+  deletedTransformationId: string,
+  planId: string,
+  db: PrismaClient,
+) => {
+  if (input.digitalEntity) {
+    if (
+      input.digitalEntity.transformationDefinitionInputs.find(
+        (inpt) => inpt.transformationDefinitionId !== deletedTransformationId,
+      )
+    ) {
+      return
+    }
+
+    if (
+      input.digitalEntity.transformationDefinitionOutputs.find(
+        (output) =>
+          output.transformationDefinitionId !== deletedTransformationId,
+      )
+    ) {
+      return
+    }
+
+    await createUnassignedEntity(input.digitalEntity, planId, db)
+
+    await db.transformationDefinitionDigitalEntity.delete({
+      where: { id: input.digitalEntity.id },
+    })
+  }
+}
+
+const deleteOutputsEntities = async (
+  output: TransformationDefinitionInput & {
+    digitalEntity:
+      | (TransformationDefinitionDigitalEntity & {
+          transformationDefinitionInputs: TransformationDefinitionInput[]
+          transformationDefinitionOutputs: TransformationDefinitionOutput[]
+        })
+      | null
+  },
+  deletedTransformationId: string,
+  planId: string,
+  db: PrismaClient,
+) => {
+  if (output.digitalEntity) {
+    if (
+      output.digitalEntity.transformationDefinitionInputs.find(
+        (inpt) => inpt.transformationDefinitionId !== deletedTransformationId,
+      )
+    ) {
+      return
+    }
+
+    if (
+      output.digitalEntity.transformationDefinitionOutputs.find(
+        (otpt) => otpt.transformationDefinitionId !== deletedTransformationId,
+      )
+    ) {
+      return
+    }
+
+    await createUnassignedEntity(output.digitalEntity, planId, db)
+
+    await db.transformationDefinitionDigitalEntity.delete({
+      where: { id: output.digitalEntity.id },
+    })
+  }
+}
+
+const createUnassignedEntity = async (
+  digitalEntity: TransformationDefinitionDigitalEntity,
+  planId: string,
+  db: PrismaClient,
+) => {
+  await db.planDefinitionUnassignedDigitalEntity.create({
+    data: {
+      id: digitalEntity.id,
+      type: digitalEntity.type,
+      name: digitalEntity.name,
+      planId: planId,
+      xCoordinate: digitalEntity.xCoordinate,
+      yCoordinate: digitalEntity.yCoordinate,
+      fileTypes: digitalEntity.fileTypes ?? undefined,
+    },
+  })
+}

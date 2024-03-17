@@ -4,13 +4,17 @@ import {
   LockOpenIcon,
   MinusIcon,
   PlusIcon,
+  TrashIcon,
 } from '@heroicons/react/16/solid'
 import { Icon } from '../elements/Icon'
 import { Controls, useReactFlow } from 'reactflow'
+import { SimpleNode } from '~/types/canvas-types'
 
 interface CanvasControlsProps {
   isLocked: boolean
   toggleLocked: () => void
+  selectedNode: SimpleNode | undefined
+  onDeleteNode: (node: SimpleNode) => void
 }
 
 type ControlType = 'zoomIn' | 'zoomOut' | 'fitView' | 'lock'
@@ -39,6 +43,8 @@ const CONTROL_BUTTONS: {
 const CanvasControls: React.FC<CanvasControlsProps> = ({
   isLocked,
   toggleLocked,
+  selectedNode,
+  onDeleteNode,
 }) => {
   const { zoomOut, zoomIn, fitView } = useReactFlow()
   const onControlButtonClick = (controlType: ControlType) => {
@@ -83,6 +89,19 @@ const CanvasControls: React.FC<CanvasControlsProps> = ({
           </Icon>
         </div>
       ))}
+      {selectedNode && (
+        <>
+          <div className="inline-block h-[32px] w-[1px] self-stretch rounded-sm bg-border-primary"></div>
+          <div
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded hover:bg-background-secondary-default"
+            onClick={() => onDeleteNode(selectedNode)}
+          >
+            <Icon size="md">
+              <TrashIcon />
+            </Icon>
+          </div>
+        </>
+      )}
     </Controls>
   )
 }

@@ -32,3 +32,7 @@ export const addFormFieldDigitalSchema = z.object({
 export const removeFormFieldDigitalSchema = z.object({
   id: z.string(),
 })
+
+export const deleteEntityDigitalSchema = z.object({
+  id: z.string(),
+})
