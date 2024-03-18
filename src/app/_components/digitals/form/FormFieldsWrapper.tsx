@@ -79,12 +79,9 @@ const FormFieldsWrapper: React.FC<FormFieldsWrapper> = ({
   }
 
   const onDropAbove = async (event: DragEvent) => {
-    console.log('above')
     setIsDraggingOverAbove(false)
 
     const movedFieldId = event.dataTransfer.getData('fieldId')
-    console.log(id)
-    console.log(movedFieldId)
 
     if (id !== movedFieldId) {
       void moveFormFieldAboveMutation.mutateAsync({
@@ -96,10 +93,7 @@ const FormFieldsWrapper: React.FC<FormFieldsWrapper> = ({
   }
 
   const onDropBelow = async (event: DragEvent) => {
-    console.log('below')
     const movedFieldId = event.dataTransfer.getData('fieldId')
-    console.log(id)
-    console.log(movedFieldId)
 
     if (id !== movedFieldId) {
       void moveFormFieldBelowMutation.mutateAsync({
@@ -115,9 +109,6 @@ const FormFieldsWrapper: React.FC<FormFieldsWrapper> = ({
     <div
       className="relative flex w-full flex-col gap-4 rounded-lg border border-border-primary p-4"
       onDragStart={onDragStart}
-      onDrop={() => {
-        console.log('drop')
-      }}
       draggable
     >
       <div
