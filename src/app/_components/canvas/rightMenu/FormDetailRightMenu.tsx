@@ -92,7 +92,7 @@ const FormDetailRightMenu: React.FC<FormDetailRightMenuProps> = ({
                   Add item
                   <ChevronDownIcon />
                 </DropdownButton>
-                <DropdownMenu anchor="bottom start">
+                <DropdownMenu anchor="bottom start" className={'z-[1]'}>
                   <DropdownItem
                     onClick={() => handleAddFormField('Description')}
                   >

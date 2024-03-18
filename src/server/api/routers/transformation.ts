@@ -18,10 +18,10 @@ import {
 import { createTRPCRouter, publicProcedure } from '../trpc'
 import { TRPCError } from '@trpc/server'
 import {
-  PrismaClient,
-  TransformationDefinitionDigitalEntity,
-  TransformationDefinitionInput,
-  TransformationDefinitionOutput,
+  type PrismaClient,
+  type TransformationDefinitionDigitalEntity,
+  type TransformationDefinitionInput,
+  type TransformationDefinitionOutput,
 } from '@prisma/client'
 
 export const transformationRouter = createTRPCRouter({

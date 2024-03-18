@@ -20,7 +20,7 @@ import TransformationDetailRightMenu from './rightMenu/TransformationDetailRight
 import FormDetailRightMenu from './rightMenu/FormDetailRightMenu'
 import FileDetailRightMenu from './rightMenu/FileDetailRightMenu'
 import {
-  SimpleNode,
+  type SimpleNode,
   type ChangedConnectionData,
   type NewConnectionData,
   type NodeAddedData,
@@ -323,7 +323,7 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
   }
 
   return (
-    <div className="flex flex-1 border-t border-border-primary">
+    <div className="flex max-h-[calc(100%-68px)] flex-1 border-t border-border-primary">
       <LeftMenuWrapper>
         <PlanLeftMenuContent />
       </LeftMenuWrapper>

@@ -26,7 +26,7 @@ import { toast } from 'react-toastify'
 import FileNode from './nodes/FileNode'
 import FormNode from './nodes/FormNode'
 import {
-  SimpleNode,
+  type SimpleNode,
   type ChangedConnectionData,
   type NewConnectionData,
   type NodeAddedData,
@@ -322,9 +322,9 @@ const Canvas: React.FC<CanvasProps> = ({
     })
   }
 
-  const onNodesDelete = (nodes: Node[]) => {
+  const onNodesDelete = async (nodes: Node[]) => {
     for (const node of nodes) {
-      handleDeleteNode({ id: node.id, type: node.type as NodeType })
+      void handleDeleteNode({ id: node.id, type: node.type as NodeType })
     }
   }
 

@@ -8,7 +8,7 @@ import {
 } from '@heroicons/react/16/solid'
 import { Icon } from '../elements/Icon'
 import { Controls, useReactFlow } from 'reactflow'
-import { SimpleNode } from '~/types/canvas-types'
+import { type SimpleNode } from '~/types/canvas-types'
 
 interface CanvasControlsProps {
   isLocked: boolean

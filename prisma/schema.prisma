@@ -168,7 +168,9 @@ model TransformationDefinitionDigitalEntity {
 
 model DigitalEntityFormField {
     id                                      String        @id @default(cuid())
-    name                                    String
+    order                                   Int           @default(0)
+    name                                    String?
+    placeholder                             String?
     descriptionValue                        String?
     type                                    FormInputType
     isMultipleSelect                        Boolean       @default(false)
