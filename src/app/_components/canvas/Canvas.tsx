@@ -56,7 +56,7 @@ const MARKER_SETTINGS = {
   type: MarkerType.Arrow,
   width: 40,
   height: 40,
-  color: '#7E22CE',
+  color: '#A855F7',
 }
 
 const Canvas: React.FC<CanvasProps> = ({
@@ -75,13 +75,15 @@ const Canvas: React.FC<CanvasProps> = ({
   const [reactFlowInstance, setReactFlowInstance] =
     useState<ReactFlowInstance | null>(null)
   const [selectedNode, setSelectedNode] = useState<SimpleNode | undefined>()
+  const [selectedEdge, setSelectedEdge] = useState<Edge | undefined>()
   const [nodes, setNodes, onNodesChange] = useNodesState(defaultNodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState(defaultEdges)
   const [isLocked, setIsLocked] = useState(false)
 
   useOnSelectionChange({
-    onChange: ({ nodes }) => {
+    onChange: ({ nodes, edges }) => {
       const selectedNode = nodes.find((node) => node.id)
+      const selectedEdge = edges.find((edge) => edge.id)
 
       if (selectedNode) {
         onNodeSelectionChange({
@@ -96,6 +98,17 @@ const Canvas: React.FC<CanvasProps> = ({
         onNodeSelectionChange(undefined)
         setSelectedNode(undefined)
       }
+
+      setSelectedEdge(selectedEdge)
+      setEdges((prevEdges) =>
+        prevEdges.map((edge) => {
+          if (edge.id === selectedEdge?.id) {
+            return { ...edge, animated: true }
+          } else {
+            return { ...edge, animated: false }
+          }
+        }),
+      )
     },
   })
 
@@ -185,8 +198,7 @@ const Canvas: React.FC<CanvasProps> = ({
             ...params,
             id: edgeId,
             markerEnd: MARKER_SETTINGS,
-            animated: true,
-            style: { stroke: '#7E22CE' },
+            style: { stroke: '#A855F7' },
           },
           eds,
         ),
@@ -340,6 +352,49 @@ const Canvas: React.FC<CanvasProps> = ({
     }
   }
 
+  const onEdgesDelete = async (edges: Edge[]) => {
+    for (const edge of edges) {
+      void handleDeleteEdge(edge)
+    }
+  }
+
+  const handleDeleteEdge = async (edge: Edge) => {
+    const sourceNode = nodes.find((node) => node.id === edge.source)
+    const targetNode = nodes.find((node) => node.id === edge.target)
+
+    // Nodes not found
+    if (!sourceNode || !targetNode) {
+      toast('Nodes not found', { type: 'error' })
+      return
+    }
+
+    // Invalid connection if the nodes are of the same type or one of it is not transformation
+    if (!isValidConnection(sourceNode, targetNode)) {
+      toast('Invalid connection', { type: 'error' })
+      return
+    }
+
+    const oldEdges = [...edges]
+
+    setEdges((eds) => eds.filter((e) => e.id !== edge.id))
+
+    const result = await onConnectionRemoved({
+      source: {
+        id: sourceNode.id,
+        type: sourceNode.type as NodeType,
+      },
+      target: {
+        id: targetNode.id,
+        type: targetNode.type as NodeType,
+      },
+    })
+
+    // If server returns error, revert changes
+    if (!result) {
+      setEdges(oldEdges)
+    }
+  }
+
   return (
     <div className="h-full w-full" ref={reactFlowWrapper}>
       <ReactFlow
@@ -357,12 +412,14 @@ const Canvas: React.FC<CanvasProps> = ({
         onEdgeUpdateEnd={onEdgeUpdateEnd}
         onNodeDragStop={onNodeDragStop}
         onNodesDelete={onNodesDelete}
+        onEdgesDelete={onEdgesDelete}
         edgesUpdatable={!isLocked}
         edgesFocusable={!isLocked}
         nodesDraggable={!isLocked}
         nodesConnectable={!isLocked}
         nodesFocusable={!isLocked}
         panOnDrag={!isLocked}
+        connectionLineStyle={{ stroke: '#A855F7' }}
       >
         <Background />
         <CanvasControls
@@ -370,6 +427,8 @@ const Canvas: React.FC<CanvasProps> = ({
           toggleLocked={() => setIsLocked((prev) => !prev)}
           selectedNode={selectedNode}
           onDeleteNode={handleDeleteNode}
+          selectedEdge={selectedEdge}
+          onDeleteEdge={handleDeleteEdge}
         />
       </ReactFlow>
     </div>

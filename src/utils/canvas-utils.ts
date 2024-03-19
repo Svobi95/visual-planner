@@ -94,10 +94,9 @@ export const getAllEdgesFromTransformations = (
             type: MarkerType.Arrow,
             width: 40,
             height: 40,
-            color: '#7E22CE',
+            color: '#A855F7',
           },
-          animated: true,
-          style: { stroke: '#7E22CE' },
+          style: { stroke: '#A855F7' },
         })
       }
     }
@@ -114,10 +113,9 @@ export const getAllEdgesFromTransformations = (
             type: MarkerType.Arrow,
             width: 40,
             height: 40,
-            color: '#7E22CE',
+            color: '#A855F7',
           },
-          animated: true,
-          style: { stroke: '#7E22CE' },
+          style: { stroke: '#A855F7' },
         })
       }
     }

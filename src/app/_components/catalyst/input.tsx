@@ -102,6 +102,9 @@ export const Input = forwardRef<HTMLInputElement, TextInputProps>(
               // Background color
               'bg-transparent dark:bg-white/5',
 
+              // Focus
+              'focus:border focus:border-core-purple-default focus:ring-core-purple-default focus:data-[hover]:border-core-purple-default focus:dark:border-core-purple-default focus:dark:data-[hover]:border-core-purple-default',
+
               // Hide default focus styles
               'focus:outline-none',
 

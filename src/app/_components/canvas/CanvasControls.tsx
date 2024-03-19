@@ -7,7 +7,7 @@ import {
   TrashIcon,
 } from '@heroicons/react/16/solid'
 import { Icon } from '../elements/Icon'
-import { Controls, useReactFlow } from 'reactflow'
+import { Controls, type Edge, useReactFlow } from 'reactflow'
 import { type SimpleNode } from '~/types/canvas-types'
 
 interface CanvasControlsProps {
@@ -15,6 +15,8 @@ interface CanvasControlsProps {
   toggleLocked: () => void
   selectedNode: SimpleNode | undefined
   onDeleteNode: (node: SimpleNode) => void
+  selectedEdge: Edge | undefined
+  onDeleteEdge: (edge: Edge) => void
 }
 
 type ControlType = 'zoomIn' | 'zoomOut' | 'fitView' | 'lock'
@@ -45,6 +47,8 @@ const CanvasControls: React.FC<CanvasControlsProps> = ({
   toggleLocked,
   selectedNode,
   onDeleteNode,
+  selectedEdge,
+  onDeleteEdge,
 }) => {
   const { zoomOut, zoomIn, fitView } = useReactFlow()
   const onControlButtonClick = (controlType: ControlType) => {
@@ -89,12 +93,15 @@ const CanvasControls: React.FC<CanvasControlsProps> = ({
           </Icon>
         </div>
       ))}
-      {selectedNode && (
+      {(!!selectedNode || !!selectedEdge) && (
         <>
           <div className="inline-block h-[32px] w-[1px] self-stretch rounded-sm bg-border-primary"></div>
           <div
             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded hover:bg-background-secondary-default"
-            onClick={() => onDeleteNode(selectedNode)}
+            onClick={() => {
+              if (selectedNode) onDeleteNode(selectedNode)
+              else if (selectedEdge) onDeleteEdge(selectedEdge)
+            }}
           >
             <Icon size="md">
               <TrashIcon />

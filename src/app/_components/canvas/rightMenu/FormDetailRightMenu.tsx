@@ -89,7 +89,7 @@ const FormDetailRightMenu: React.FC<FormDetailRightMenuProps> = ({
 
                 <div onClick={() => setIsPreviewFormOpen(true)}>
                   <Icon size="md">
-                    <EyeIcon />
+                    <EyeIcon className="text-core-purple-default" />
                   </Icon>
                 </div>
               </div>

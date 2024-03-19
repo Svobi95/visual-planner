@@ -21,6 +21,7 @@ const FormFieldsWrapper: React.FC<FormFieldsWrapper> = ({
 }) => {
   const router = useRouter()
   const apiUtils = api.useUtils()
+  const [isDraggable, setIsDraggable] = useState(false)
   const [isDraggigOverBelow, setIsDraggingOverBelow] = useState(false)
   const [isDraggigOverAbove, setIsDraggingOverAbove] = useState(false)
 
@@ -109,7 +110,7 @@ const FormFieldsWrapper: React.FC<FormFieldsWrapper> = ({
     <div
       className="relative flex w-full flex-col gap-4 rounded-lg border border-border-primary p-4"
       onDragStart={onDragStart}
-      draggable
+      draggable={isDraggable}
     >
       <div
         className={cn(
@@ -143,9 +144,12 @@ const FormFieldsWrapper: React.FC<FormFieldsWrapper> = ({
       ></div>
       <div className="z-[1] flex w-full items-center justify-between gap-4 text-core-purple-dark dark:text-core-purple-default">
         <div className="flex items-center gap-4 ">
-          <div>
+          <div
+            onMouseEnter={() => setIsDraggable(true)}
+            onMouseLeave={() => setIsDraggable(false)}
+          >
             <Icon size="md">
-              <ArrowsPointingOutIcon />
+              <ArrowsPointingOutIcon className="cursor-move" />
             </Icon>
           </div>
           <Text className="text-core-purple-dark dark:text-core-purple-default">
@@ -158,7 +162,7 @@ const FormFieldsWrapper: React.FC<FormFieldsWrapper> = ({
           </Icon>
         </div>
       </div>
-      {children}
+      <div className="z-[1] flex w-full flex-col gap-4">{children}</div>
     </div>
   )
 }
