@@ -10,10 +10,12 @@ import {
   DropdownItem,
   DropdownMenu,
 } from '../../catalyst/dropdown'
-import { ChevronDownIcon } from '@heroicons/react/16/solid'
+import { ChevronDownIcon, EyeIcon } from '@heroicons/react/16/solid'
 import { type FormInputType } from '@prisma/client'
 import FormFieldsList from '../../digitals/form/FormFieldsList'
 import InvisibleInput from '../../elements/InvisibleInput'
+import RenderedFormModal from '../../digitals/form/rendered/RenderedFormModal'
+import { useState } from 'react'
 
 interface FormDetailRightMenuProps {
   formId: string
@@ -24,6 +26,7 @@ const FormDetailRightMenu: React.FC<FormDetailRightMenuProps> = ({
 }) => {
   const router = useRouter()
   const apiUtils = api.useUtils()
+  const [isPreviewFormOpen, setIsPreviewFormOpen] = useState(false)
 
   const { data: formData, isLoading } = api.digital.getSingleForm.useQuery({
     id: formId,
@@ -77,11 +80,19 @@ const FormDetailRightMenu: React.FC<FormDetailRightMenuProps> = ({
         <>
           {formData ? (
             <>
-              <InvisibleInput
-                value={formData.name}
-                onSaveValue={handleSaveNewName}
-                isLoading={updateNameMutation.isLoading}
-              />
+              <div className="flex justify-between">
+                <InvisibleInput
+                  value={formData.name}
+                  onSaveValue={handleSaveNewName}
+                  isLoading={updateNameMutation.isLoading}
+                />
+
+                <div onClick={() => setIsPreviewFormOpen(true)}>
+                  <Icon size="md">
+                    <EyeIcon className="text-core-purple-default" />
+                  </Icon>
+                </div>
+              </div>
 
               <Dropdown>
                 <DropdownButton
@@ -92,7 +103,7 @@ const FormDetailRightMenu: React.FC<FormDetailRightMenuProps> = ({
                   Add item
                   <ChevronDownIcon />
                 </DropdownButton>
-                <DropdownMenu anchor="bottom start">
+                <DropdownMenu anchor="bottom start" className={'z-[1]'}>
                   <DropdownItem
                     onClick={() => handleAddFormField('Description')}
                   >
@@ -111,6 +122,14 @@ const FormDetailRightMenu: React.FC<FormDetailRightMenuProps> = ({
                 formId={formId}
                 formFields={formData.digitalEntityFormFields}
               />
+
+              {isPreviewFormOpen && (
+                <RenderedFormModal
+                  formFields={formData.digitalEntityFormFields}
+                  formName={formData.name}
+                  onClose={() => setIsPreviewFormOpen(false)}
+                />
+              )}
             </>
           ) : (
             <Text>Not found</Text>

@@ -1,13 +1,22 @@
 import {
   addFormFieldDigitalSchema,
+  deleteEntityDigitalSchema,
   getSingleFormSchema,
+  moveFormFieldAboveDigitalSchema,
+  moveFormFieldBelowDigitalSchema,
   removeFormFieldDigitalSchema,
   updateFileDescriptionDigitalSchema,
   updateFileTypesDigitalSchema,
+  updateFormFieldDescriptionValueDigitalSchema,
+  updateFormFieldIsMultiselectDigitalSchema,
+  updateFormFieldNameDigitalSchema,
+  updateFormFieldPlaceholderDigitalSchema,
+  updateFormFieldSelectOptionsDigitalSchema,
   updateNameDigitalSchema,
 } from '~/validation/digitals'
 import { createTRPCRouter, publicProcedure } from '../trpc'
 import { TRPCError } from '@trpc/server'
+import { type DigitalEntityFormField, type PrismaClient } from '@prisma/client'
 
 export const digitalsRouter = createTRPCRouter({
   getSingleForm: publicProcedure
@@ -205,6 +214,7 @@ export const digitalsRouter = createTRPCRouter({
             name: '',
             type: input.type,
             planDefinitionUnassignedDigitalEntityId: unassigned.id,
+            order: unassigned.digitalEntityFormFields.length,
           },
         })
 
@@ -231,6 +241,7 @@ export const digitalsRouter = createTRPCRouter({
             name: '',
             type: input.type,
             transformationDefinitionDigitalEntityId: assigned.id,
+            order: assigned.digitalEntityFormFields.length,
           },
         })
 
@@ -240,13 +251,379 @@ export const digitalsRouter = createTRPCRouter({
       throw new TRPCError({ code: 'NOT_FOUND' })
     }),
 
+  updateFormFieldDescriptionValue: publicProcedure
+    .input(updateFormFieldDescriptionValueDigitalSchema)
+    .mutation(async ({ ctx, input }) => {
+      const updatedTransformation = await ctx.db.digitalEntityFormField.update({
+        where: { id: input.id },
+        data: {
+          descriptionValue: input.description,
+        },
+      })
+
+      return updatedTransformation
+    }),
+
+  updateFormFieldName: publicProcedure
+    .input(updateFormFieldNameDigitalSchema)
+    .mutation(async ({ ctx, input }) => {
+      const updatedTransformation = await ctx.db.digitalEntityFormField.update({
+        where: { id: input.id },
+        data: {
+          name: input.name,
+        },
+      })
+
+      return updatedTransformation
+    }),
+
+  updateFormFieldPlaceholder: publicProcedure
+    .input(updateFormFieldPlaceholderDigitalSchema)
+    .mutation(async ({ ctx, input }) => {
+      const updatedTransformation = await ctx.db.digitalEntityFormField.update({
+        where: { id: input.id },
+        data: {
+          placeholder: input.placeholder,
+        },
+      })
+
+      return updatedTransformation
+    }),
+
+  updateFormFieldIsMultiselect: publicProcedure
+    .input(updateFormFieldIsMultiselectDigitalSchema)
+    .mutation(async ({ ctx, input }) => {
+      const updatedTransformation = await ctx.db.digitalEntityFormField.update({
+        where: { id: input.id },
+        data: {
+          isMultipleSelect: input.isMultiselect,
+        },
+      })
+
+      return updatedTransformation
+    }),
+
+  updateFormFieldSelectOptions: publicProcedure
+    .input(updateFormFieldSelectOptionsDigitalSchema)
+    .mutation(async ({ ctx, input }) => {
+      const updatedTransformation = await ctx.db.digitalEntityFormField.update({
+        where: { id: input.id },
+        data: {
+          options: input.options,
+        },
+      })
+
+      return updatedTransformation
+    }),
+
+  moveFormFieldBelow: publicProcedure
+    .input(moveFormFieldBelowDigitalSchema)
+    .mutation(async ({ ctx, input }) => {
+      const unassigned =
+        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
+          where: { id: input.formId },
+          include: {
+            digitalEntityFormFields: true,
+          },
+        })
+
+      if (unassigned) {
+        await moveFormField(
+          input.movedFieldId,
+          input.moveBelowFieldId,
+          unassigned.digitalEntityFormFields,
+          true,
+          ctx.db,
+        )
+
+        return unassigned
+      }
+
+      const assigned =
+        await ctx.db.transformationDefinitionDigitalEntity.findUnique({
+          where: { id: input.formId },
+          include: {
+            digitalEntityFormFields: true,
+          },
+        })
+
+      if (assigned) {
+        await moveFormField(
+          input.movedFieldId,
+          input.moveBelowFieldId,
+          assigned.digitalEntityFormFields,
+          true,
+          ctx.db,
+        )
+
+        return assigned
+      }
+
+      throw new TRPCError({ code: 'NOT_FOUND' })
+    }),
+
+  moveFormFieldAbove: publicProcedure
+    .input(moveFormFieldAboveDigitalSchema)
+    .mutation(async ({ ctx, input }) => {
+      const unassigned =
+        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
+          where: { id: input.formId },
+          include: {
+            digitalEntityFormFields: true,
+          },
+        })
+
+      if (unassigned) {
+        await moveFormField(
+          input.movedFieldId,
+          input.moveAboveFieldId,
+          unassigned.digitalEntityFormFields,
+          false,
+          ctx.db,
+        )
+
+        return unassigned
+      }
+
+      const assigned =
+        await ctx.db.transformationDefinitionDigitalEntity.findUnique({
+          where: { id: input.formId },
+          include: {
+            digitalEntityFormFields: true,
+          },
+        })
+
+      if (assigned) {
+        await moveFormField(
+          input.movedFieldId,
+          input.moveAboveFieldId,
+          assigned.digitalEntityFormFields,
+          false,
+          ctx.db,
+        )
+
+        return assigned
+      }
+
+      throw new TRPCError({ code: 'NOT_FOUND' })
+    }),
+
   removeFormField: publicProcedure
     .input(removeFormFieldDigitalSchema)
     .mutation(async ({ ctx, input }) => {
-      await ctx.db.digitalEntityFormField.delete({
-        where: { id: input.id },
-      })
+      const unassigned =
+        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
+          where: { id: input.formId },
+          include: {
+            digitalEntityFormFields: true,
+          },
+        })
 
-      return
+      if (unassigned) {
+        const deletedFormField = unassigned.digitalEntityFormFields.find(
+          (formField) => formField.id === input.id,
+        )
+
+        if (!deletedFormField) {
+          throw new TRPCError({ code: 'NOT_FOUND' })
+        }
+
+        const formFieldsWithHigherOrder =
+          unassigned.digitalEntityFormFields.filter(
+            (formField) => formField.order > deletedFormField.order,
+          )
+
+        formFieldsWithHigherOrder.forEach(async (formField) => {
+          await ctx.db.digitalEntityFormField.update({
+            where: { id: formField.id },
+            data: {
+              order: formField.order - 1,
+            },
+          })
+        })
+
+        await ctx.db.digitalEntityFormField.delete({
+          where: { id: deletedFormField.id },
+        })
+
+        return 'Success'
+      }
+
+      const assigned =
+        await ctx.db.transformationDefinitionDigitalEntity.findUnique({
+          where: { id: input.formId },
+          include: {
+            digitalEntityFormFields: true,
+          },
+        })
+
+      if (assigned) {
+        const deletedFormField = assigned.digitalEntityFormFields.find(
+          (formField) => formField.id === input.id,
+        )
+
+        if (!deletedFormField) {
+          throw new TRPCError({ code: 'NOT_FOUND' })
+        }
+
+        const formFieldsWithHigherOrder =
+          assigned.digitalEntityFormFields.filter(
+            (formField) => formField.order > deletedFormField.order,
+          )
+
+        formFieldsWithHigherOrder.forEach(async (formField) => {
+          await ctx.db.digitalEntityFormField.update({
+            where: { id: formField.id },
+            data: {
+              order: formField.order - 1,
+            },
+          })
+        })
+
+        await ctx.db.digitalEntityFormField.delete({
+          where: { id: deletedFormField.id },
+        })
+
+        return 'Success'
+      }
+
+      throw new TRPCError({ code: 'NOT_FOUND' })
+    }),
+
+  delete: publicProcedure
+    .input(deleteEntityDigitalSchema)
+    .mutation(async ({ ctx, input }) => {
+      const unassigned =
+        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
+          where: { id: input.id },
+          include: {
+            digitalEntityFormFields: true,
+          },
+        })
+
+      if (unassigned) {
+        await ctx.db.digitalEntityFormField.deleteMany({
+          where: { planDefinitionUnassignedDigitalEntityId: input.id },
+        })
+
+        await ctx.db.planDefinitionUnassignedDigitalEntity.delete({
+          where: { id: input.id },
+        })
+
+        return 'Success'
+      }
+      const assigned =
+        await ctx.db.transformationDefinitionDigitalEntity.findUnique({
+          where: { id: input.id },
+          include: {
+            transformationDefinitionInputs: true,
+            transformationDefinitionOutputs: true,
+          },
+        })
+
+      if (assigned) {
+        await ctx.db.digitalEntityFormField.deleteMany({
+          where: { transformationDefinitionDigitalEntityId: input.id },
+        })
+
+        const transformationInputs =
+          await ctx.db.transformationDefinitionInput.findMany({
+            where: { digitalEntity: { id: input.id } },
+          })
+
+        // REmove all inputs where the entity is assigned
+        for (const transformationInput of transformationInputs) {
+          await ctx.db.transformationDefinitionInput.delete({
+            where: { id: transformationInput.id },
+          })
+        }
+        const transformationOutputs =
+          await ctx.db.transformationDefinitionOutput.findMany({
+            where: { digitalEntity: { id: input.id } },
+          })
+
+        // REmove all outputs where the entity is assigned
+        for (const transformationOutput of transformationOutputs) {
+          await ctx.db.transformationDefinitionOutput.delete({
+            where: { id: transformationOutput.id },
+          })
+        }
+
+        await ctx.db.transformationDefinitionDigitalEntity.delete({
+          where: { id: input.id },
+        })
+
+        return 'Success'
+      }
+
+      throw new TRPCError({ code: 'NOT_FOUND' })
     }),
 })
+
+const moveFormField = async (
+  movedFormFieldId: string,
+  pivotFormFieldId: string,
+  allFormFields: DigitalEntityFormField[],
+  below: boolean,
+  db: PrismaClient,
+) => {
+  const movedField = allFormFields.find(
+    (formField) => formField.id === movedFormFieldId,
+  )
+  const pivotField = allFormFields.find(
+    (formField) => formField.id === pivotFormFieldId,
+  )
+
+  if (!movedField || !pivotField) {
+    throw new TRPCError({ code: 'NOT_FOUND' })
+  }
+
+  if (below && movedField.order === pivotField.order + 1) {
+    return
+  }
+
+  if (!below && movedField.order === pivotField.order - 1) {
+    return
+  }
+
+  const isMovedLowerOrder = movedField.order < pivotField.order
+  const lowerOrder = isMovedLowerOrder ? movedField.order : pivotField.order
+  const higherOrder = isMovedLowerOrder ? pivotField.order : movedField.order
+
+  for (const formField of allFormFields) {
+    if (formField.order < lowerOrder || formField.order > higherOrder) continue
+
+    if (formField.id === movedFormFieldId) {
+      await db.digitalEntityFormField.update({
+        where: { id: formField.id },
+        data: {
+          order:
+            pivotField.order + (isMovedLowerOrder ? 0 : 1) + (below ? 0 : -1),
+        },
+      })
+
+      continue
+    }
+
+    if (formField.id === pivotFormFieldId) {
+      await db.digitalEntityFormField.update({
+        where: { id: formField.id },
+        data: {
+          order:
+            pivotField.order + (isMovedLowerOrder ? -1 : 0) + (below ? 0 : 1),
+        },
+      })
+
+      continue
+    }
+
+    if (formField.order > lowerOrder && formField.order < higherOrder) {
+      await db.digitalEntityFormField.update({
+        where: { id: formField.id },
+        data: {
+          order: formField.order + (isMovedLowerOrder ? -1 : 1),
+        },
+      })
+    }
+  }
+}

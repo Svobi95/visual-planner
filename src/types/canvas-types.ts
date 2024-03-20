@@ -1,5 +1,10 @@
 import { type NodeType } from './types'
 
+export interface SimpleNode {
+  id: string
+  type: NodeType
+}
+
 export interface NodeAddedData {
   id: string
   type: NodeType
@@ -16,46 +21,22 @@ export interface NodeMovedData {
 }
 
 export interface NewConnectionData {
-  source: {
-    id: string
-    type: NodeType
-  }
-  target: {
-    id: string
-    type: NodeType
-  }
+  source: SimpleNode
+  target: SimpleNode
 }
 
 export interface ChangedConnectionData {
   oldConnection: {
-    source: {
-      id: string
-      type: NodeType
-    }
-    target: {
-      id: string
-      type: NodeType
-    }
+    source: SimpleNode
+    target: SimpleNode
   }
   newConnection: {
-    source: {
-      id: string
-      type: NodeType
-    }
-    target: {
-      id: string
-      type: NodeType
-    }
+    source: SimpleNode
+    target: SimpleNode
   }
 }
 
 export interface RemovedConnectionData {
-  source: {
-    id: string
-    type: NodeType
-  }
-  target: {
-    id: string
-    type: NodeType
-  }
+  source: SimpleNode
+  target: SimpleNode
 }

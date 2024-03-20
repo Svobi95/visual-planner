@@ -20,6 +20,7 @@ import TransformationDetailRightMenu from './rightMenu/TransformationDetailRight
 import FormDetailRightMenu from './rightMenu/FormDetailRightMenu'
 import FileDetailRightMenu from './rightMenu/FileDetailRightMenu'
 import {
+  type SimpleNode,
   type ChangedConnectionData,
   type NewConnectionData,
   type NodeAddedData,
@@ -64,6 +65,9 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
 
   const removeInputMutation = api.transformation.removeInput.useMutation()
   const removeOutputMutation = api.transformation.removeOuput.useMutation()
+
+  const deleteEntityMutation = api.digital.delete.useMutation()
+  const deleteTransformationMutation = api.transformation.delete.useMutation()
 
   const onNodeAdded = async (data: NodeAddedData): Promise<boolean> => {
     if (data.type === 'transformation') {
@@ -288,20 +292,38 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
     return false
   }
 
-  const onNodeSelectionChange = (
-    id: string | undefined,
-    type: NodeType | undefined,
-  ) => {
-    if (!id || !type) {
+  const onNodeSelectionChange = (node: SimpleNode | undefined) => {
+    if (!node) {
       setSelectedNode(undefined)
       return
     }
 
-    setSelectedNode({ id, type })
+    setSelectedNode({ id: node.id, type: node.type })
+  }
+
+  const onDeleteNode = async (node: SimpleNode) => {
+    if (node.type === 'transformation') {
+      try {
+        await deleteTransformationMutation.mutateAsync({ id: node.id })
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    } else {
+      try {
+        await deleteEntityMutation.mutateAsync({ id: node.id })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    }
   }
 
   return (
-    <div className="flex flex-1 border-t border-border-primary">
+    <div className="flex max-h-[calc(100%-68px)] flex-1 border-t border-border-primary">
       <LeftMenuWrapper>
         <PlanLeftMenuContent />
       </LeftMenuWrapper>
@@ -318,6 +340,7 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
           onConnectionChanged={onConnectionChanged}
           onConnectionRemoved={onConnectionRemoved}
           onNodeSelectionChange={onNodeSelectionChange}
+          onDeleteNode={onDeleteNode}
         />
       </div>
       {selectedNode && (

@@ -84,6 +84,9 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
               // Hide default focus styles
               'focus:outline-none',
 
+              // Focus
+              'focus:border focus:border-core-purple-default focus:ring-core-purple-default focus:data-[hover]:border-core-purple-default focus:dark:border-core-purple-default focus:dark:data-[hover]:border-core-purple-default',
+
               // Invalid state
               'data-[invalid]:border-red-500 data-[invalid]:data-[hover]:border-red-500 data-[invalid]:dark:border-red-600 data-[invalid]:data-[hover]:dark:border-red-600',
 
