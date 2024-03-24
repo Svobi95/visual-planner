@@ -9,6 +9,7 @@ import {
 } from '~/validation/plan'
 import { createTRPCRouter, publicProcedure } from '../trpc'
 import { TRPCError } from '@trpc/server'
+import { createDownloadObjectFromPlan } from '~/utils/plan-utils'
 
 export const planRouter = createTRPCRouter({
   getSingle: publicProcedure
@@ -44,6 +45,40 @@ export const planRouter = createTRPCRouter({
       })
 
       return plan
+    }),
+  download: publicProcedure
+    .input(getSinglePlanSchema)
+    .mutation(async ({ ctx, input }) => {
+      const plan = await ctx.db.planDefinition.findUniqueOrThrow({
+        where: { id: input.id },
+        include: {
+          planDefinitionUnassignedDigitalEntities: true,
+          transformationDefintions: {
+            include: {
+              transformationDefinitionInputs: {
+                include: {
+                  digitalEntity: {
+                    include: {
+                      digitalEntityFormFields: true,
+                    },
+                  },
+                },
+              },
+              transformationDefinitionOutputs: {
+                include: {
+                  digitalEntity: {
+                    include: {
+                      digitalEntityFormFields: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      })
+
+      return createDownloadObjectFromPlan(plan)
     }),
   getAllInProject: publicProcedure
     .input(getAllPlansInProjectSchema)
