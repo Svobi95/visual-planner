@@ -13,6 +13,7 @@ import {
 import { Icon } from '../elements/Icon'
 import {
   ArrowLeftIcon,
+  ArrowTopRightOnSquareIcon,
   ChevronDownIcon,
   TrashIcon,
 } from '@heroicons/react/16/solid'
@@ -25,6 +26,7 @@ import { toast } from 'react-toastify'
 import PlanCanvas from '../canvas/PlanCanvas'
 import { type TransformationWithInputsAndOutputs } from '~/types/types'
 import InvisibleInput from '../elements/InvisibleInput'
+import { downloadFile } from '~/utils/common-utils'
 
 interface PlanDetailProps {
   plan: PlanDefinition & {
@@ -34,9 +36,18 @@ interface PlanDetailProps {
 }
 const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false)
-
   const router = useRouter()
   const apiUtils = api.useUtils()
+
+  const downloadPlanMutation = api.plan.download.useMutation({
+    onSuccess(data) {
+      downloadFile({
+        data: JSON.stringify(data),
+        fileName: `plan_export_${data.name}.json`,
+        fileType: 'application/json',
+      })
+    },
+  })
 
   const updatePlanMutation = api.plan.update.useMutation({
     onSuccess: async () => {
@@ -68,6 +79,10 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
     return
   }
 
+  const handleExportPlan = async () => {
+    downloadPlanMutation.mutate({ id: plan.id })
+  }
+
   return (
     <div className="flex h-full flex-col">
       <div className="flex flex-row justify-between px-6 py-4">
@@ -95,6 +110,12 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
               <ChevronDownIcon />
             </DropdownButton>
             <DropdownMenu anchor="bottom end">
+              <DropdownItem onClick={handleExportPlan}>
+                <Icon size="md">
+                  <ArrowTopRightOnSquareIcon />
+                </Icon>
+                <span className="ml-2">Export</span>
+              </DropdownItem>
               <DropdownItem onClick={() => setIsDeleteModalVisible(true)}>
                 <Icon size="md">
                   <TrashIcon />

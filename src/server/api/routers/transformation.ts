@@ -133,16 +133,7 @@ export const transformationRouter = createTRPCRouter({
 
         if (unassignedEntity) {
           // IF entity is unassigned, create assigned entity
-          await ctx.db.transformationDefinitionDigitalEntity.create({
-            data: {
-              type: unassignedEntity.type,
-              fileTypes: unassignedEntity.fileTypes ?? undefined,
-              name: unassignedEntity.name,
-              id: unassignedEntity.id,
-              xCoordinate: unassignedEntity.xCoordinate,
-              yCoordinate: unassignedEntity.yCoordinate,
-            },
-          })
+          await createAssignedEntity(unassignedEntity, ctx.db)
 
           // create input for assigned entity
           await ctx.db.transformationDefinitionInput.create({
@@ -198,16 +189,7 @@ export const transformationRouter = createTRPCRouter({
 
         if (unassignedEntity) {
           // IF entity is unassigned, create assigned entity
-          await ctx.db.transformationDefinitionDigitalEntity.create({
-            data: {
-              type: unassignedEntity.type,
-              fileTypes: unassignedEntity.fileTypes ?? undefined,
-              name: unassignedEntity.name,
-              id: unassignedEntity.id,
-              xCoordinate: unassignedEntity.xCoordinate,
-              yCoordinate: unassignedEntity.yCoordinate,
-            },
-          })
+          await createAssignedEntity(unassignedEntity, ctx.db)
 
           // create output for assigned entity
           await ctx.db.transformationDefinitionOutput.create({
@@ -294,16 +276,7 @@ export const transformationRouter = createTRPCRouter({
 
           if (newEntityUnassigned) {
             // IF entity is unassigned, create assigned entity
-            await ctx.db.transformationDefinitionDigitalEntity.create({
-              data: {
-                type: newEntityUnassigned.type,
-                fileTypes: newEntityUnassigned.fileTypes ?? undefined,
-                name: newEntityUnassigned.name,
-                id: newEntityUnassigned.id,
-                xCoordinate: newEntityUnassigned.xCoordinate,
-                yCoordinate: newEntityUnassigned.yCoordinate,
-              },
-            })
+            await createAssignedEntity(newEntityUnassigned, ctx.db)
 
             // remove entity from unassigned
             await ctx.db.planDefinitionUnassignedDigitalEntity.delete({
@@ -372,16 +345,7 @@ export const transformationRouter = createTRPCRouter({
 
           if (newEntityUnassigned) {
             // IF entity is unassigned, create assigned entity
-            await ctx.db.transformationDefinitionDigitalEntity.create({
-              data: {
-                type: newEntityUnassigned.type,
-                fileTypes: newEntityUnassigned.fileTypes ?? undefined,
-                name: newEntityUnassigned.name,
-                id: newEntityUnassigned.id,
-                xCoordinate: newEntityUnassigned.xCoordinate,
-                yCoordinate: newEntityUnassigned.yCoordinate,
-              },
-            })
+            await createAssignedEntity(newEntityUnassigned, ctx.db)
 
             // remove entity from unassigned
             await ctx.db.planDefinitionUnassignedDigitalEntity.delete({
@@ -735,6 +699,38 @@ const createUnassignedEntity = async (
       xCoordinate: digitalEntity.xCoordinate,
       yCoordinate: digitalEntity.yCoordinate,
       fileTypes: digitalEntity.fileTypes ?? undefined,
+    },
+  })
+
+  await db.digitalEntityFormField.updateMany({
+    where: { transformationDefinitionDigitalEntityId: digitalEntity.id },
+    data: {
+      transformationDefinitionDigitalEntityId: null,
+      planDefinitionUnassignedDigitalEntityId: digitalEntity.id,
+    },
+  })
+}
+
+const createAssignedEntity = async (
+  digitalEntity: TransformationDefinitionDigitalEntity,
+  db: PrismaClient,
+) => {
+  await db.transformationDefinitionDigitalEntity.create({
+    data: {
+      type: digitalEntity.type,
+      fileTypes: digitalEntity.fileTypes ?? undefined,
+      name: digitalEntity.name,
+      id: digitalEntity.id,
+      xCoordinate: digitalEntity.xCoordinate,
+      yCoordinate: digitalEntity.yCoordinate,
+    },
+  })
+
+  await db.digitalEntityFormField.updateMany({
+    where: { planDefinitionUnassignedDigitalEntityId: digitalEntity.id },
+    data: {
+      planDefinitionUnassignedDigitalEntityId: null,
+      transformationDefinitionDigitalEntityId: digitalEntity.id,
     },
   })
 }
