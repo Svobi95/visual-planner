@@ -148,7 +148,7 @@ const colors = {
 type Color = keyof typeof colors
 
 export function Switch({
-  color = 'dark/zinc',
+  color = 'purple',
   className,
   children,
   ...props

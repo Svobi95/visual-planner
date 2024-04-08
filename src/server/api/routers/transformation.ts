@@ -35,6 +35,7 @@ export const transformationRouter = createTRPCRouter({
             station: true,
             transformationDefinitionInputs: true,
             transformationDefinitionOutputs: true,
+            transformationDefinitionTasks: true,
           },
         })
 

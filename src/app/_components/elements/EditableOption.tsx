@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import { Input } from '../../catalyst/input'
-import { Icon } from '../../elements/Icon'
 import { XMarkIcon } from '@heroicons/react/16/solid'
+import { Input } from '../catalyst/input'
+import { Icon } from './Icon'
 
-interface SelectFormFieldOptionProps {
+interface EditableOptionProps {
   value: string
   updateValue: (value: string) => void
   deleteOption: () => void
 }
 
-const SelectFormFieldOption: React.FC<SelectFormFieldOptionProps> = ({
+const EditableOption: React.FC<EditableOptionProps> = ({
   value,
   updateValue,
   deleteOption,
@@ -44,4 +44,4 @@ const SelectFormFieldOption: React.FC<SelectFormFieldOptionProps> = ({
   )
 }
 
-export default SelectFormFieldOption
+export default EditableOption

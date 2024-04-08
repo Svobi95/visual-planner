@@ -11,7 +11,7 @@ import { Button } from '../../catalyst/button'
 import { Icon } from '../../elements/Icon'
 import { PlusIcon } from '@heroicons/react/16/solid'
 import { type JsonValue } from '@prisma/client/runtime/library'
-import SelectFormFieldOption from './SelectFormFieldOption'
+import EditableOption from '../../elements/EditableOption'
 
 interface SelectFormFieldProps {
   formId: string
@@ -142,7 +142,7 @@ const SelectFormField: React.FC<SelectFormFieldProps> = ({
       <Text className="text-sm">Options</Text>
 
       {options.map((option, index) => (
-        <SelectFormFieldOption
+        <EditableOption
           key={option + index}
           value={option}
           updateValue={(newValue) => handleUpdateOption(newValue, index)}

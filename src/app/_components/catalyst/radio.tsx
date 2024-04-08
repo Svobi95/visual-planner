@@ -136,7 +136,7 @@ const colors = {
 type Color = keyof typeof colors
 
 export function Radio({
-  color = 'dark/zinc',
+  color = 'purple',
   className,
   ...props
 }: { color?: Color; className?: string } & HeadlessRadioProps) {

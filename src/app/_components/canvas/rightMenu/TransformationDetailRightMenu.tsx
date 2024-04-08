@@ -7,6 +7,7 @@ import { LoadingSpinner } from '../../elements/LoadingSpinner'
 import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
 import InvisibleInput from '../../elements/InvisibleInput'
+import TaskList from '../../tasks/TaskList'
 
 interface TransformationDetailRightMenuProps {
   transformationId: string
@@ -115,13 +116,10 @@ const TransformationDetailRightMenu: React.FC<
                     ))
                   : 'Not found'}
               </Select>
-
-              <Text className="font-medium text-core-purple-dark dark:text-core-purple-default">
-                Tasks
-              </Text>
-              <Text className="text-sm">Before start</Text>
-              <Text className="text-sm">During</Text>
-              <Text className="text-sm">After end</Text>
+              <TaskList
+                transformationId={transformationId}
+                tasks={transformation.transformationDefinitionTasks}
+              />
             </>
           ) : (
             <Text>Not found</Text>

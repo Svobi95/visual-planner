@@ -346,13 +346,22 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
       {selectedNode && (
         <RightMenuWrapper>
           {selectedNode.type === 'transformation' && (
-            <TransformationDetailRightMenu transformationId={selectedNode.id} />
+            <TransformationDetailRightMenu
+              key={selectedNode.id}
+              transformationId={selectedNode.id}
+            />
           )}
           {selectedNode.type === 'form' && (
-            <FormDetailRightMenu formId={selectedNode.id} />
+            <FormDetailRightMenu
+              key={selectedNode.id}
+              formId={selectedNode.id}
+            />
           )}
           {selectedNode.type === 'file' && (
-            <FileDetailRightMenu fileId={selectedNode.id} />
+            <FileDetailRightMenu
+              key={selectedNode.id}
+              fileId={selectedNode.id}
+            />
           )}
         </RightMenuWrapper>
       )}
