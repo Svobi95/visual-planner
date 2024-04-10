@@ -1,8 +1,12 @@
 import {
+  addOptionTaskSchema,
   createTaskSchema,
+  deleteOptionTaskSchema,
   deleteTaskSchema,
   getSingleTaskSchema,
-  updateTaskSchema,
+  updateDescriptionTaskSchema,
+  updateOptionTaskSchema,
+  updateTitleTaskSchema,
 } from '~/validation/task'
 import { createTRPCRouter, publicProcedure } from '../trpc'
 
@@ -31,8 +35,8 @@ export const taskRouter = createTRPCRouter({
 
       return newProject
     }),
-  update: publicProcedure
-    .input(updateTaskSchema)
+  updateTitle: publicProcedure
+    .input(updateTitleTaskSchema)
     .mutation(async ({ ctx, input }) => {
       const updatedProject = await ctx.db.taskDefinition.update({
         where: { id: input.id },
@@ -42,6 +46,51 @@ export const taskRouter = createTRPCRouter({
       })
 
       return updatedProject
+    }),
+  updateDescription: publicProcedure
+    .input(updateDescriptionTaskSchema)
+    .mutation(async ({ ctx, input }) => {
+      const updatedProject = await ctx.db.taskDefinition.update({
+        where: { id: input.id },
+        data: {
+          description: input.description,
+        },
+      })
+
+      return updatedProject
+    }),
+  addOption: publicProcedure
+    .input(addOptionTaskSchema)
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db.taskDefinitionOption.create({
+        data: {
+          taskDefinitionId: input.id,
+          title: '',
+        },
+      })
+
+      return
+    }),
+  updateOption: publicProcedure
+    .input(updateOptionTaskSchema)
+    .mutation(async ({ ctx, input }) => {
+      const updatedOption = await ctx.db.taskDefinitionOption.update({
+        where: { id: input.id },
+        data: {
+          title: input.title,
+        },
+      })
+
+      return updatedOption
+    }),
+  deleteOption: publicProcedure
+    .input(deleteOptionTaskSchema)
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db.taskDefinitionOption.delete({
+        where: { id: input.id },
+      })
+
+      return 'Success'
     }),
   delete: publicProcedure
     .input(deleteTaskSchema)

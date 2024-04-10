@@ -3,15 +3,21 @@ import React from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
 import { PlusIcon } from '@heroicons/react/16/solid'
-import { type TaskDefinition, type TaskType } from '@prisma/client'
+import {
+  type TaskDefinitionOption,
+  type TaskDefinition,
+  type TaskType,
+} from '@prisma/client'
 import { Text } from '../catalyst/text'
 import { Button } from '../catalyst/button'
 import { Icon } from '../elements/Icon'
-import EditableOption from '../elements/EditableOption'
+import TaskCard from './TaskCard'
 
 interface TaskListProps {
   transformationId: string
-  tasks: TaskDefinition[]
+  tasks: (TaskDefinition & {
+    taskDefinitionOptions: TaskDefinitionOption[]
+  })[]
   title: string
   taskType: TaskType
 }
@@ -39,52 +45,11 @@ const TaskBlock: React.FC<TaskListProps> = ({
     },
   })
 
-  const updateTaskMutation = api.task.update.useMutation({
-    onSuccess: async () => {
-      void apiUtils.transformation.getSingle.invalidate({
-        id: transformationId,
-      })
-      router.refresh()
-    },
-    onError: (error) => {
-      toast(error.message, {
-        type: 'error',
-      })
-    },
-  })
-
-  const deleteTaskMutation = api.task.delete.useMutation({
-    onSuccess: async () => {
-      void apiUtils.transformation.getSingle.invalidate({
-        id: transformationId,
-      })
-      router.refresh()
-    },
-    onError: (error) => {
-      toast(error.message, {
-        type: 'error',
-      })
-    },
-  })
-
   const handleAddTask = async () => {
     void createTaskMutation.mutateAsync({
       transformationDefinitionId: transformationId,
       title: '',
       taskType: taskType,
-    })
-  }
-
-  const handleUpdateTask = async (taskId: string, newValue: string) => {
-    void updateTaskMutation.mutateAsync({
-      id: taskId,
-      title: newValue,
-    })
-  }
-
-  const handleDeleteTask = async (taskId: string) => {
-    void deleteTaskMutation.mutateAsync({
-      id: taskId,
     })
   }
 
@@ -109,11 +74,10 @@ const TaskBlock: React.FC<TaskListProps> = ({
             .filter((task) => task.type === taskType)
             .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
             .map((task) => (
-              <EditableOption
+              <TaskCard
                 key={task.id}
-                value={task.title}
-                updateValue={(newValue) => handleUpdateTask(task.id, newValue)}
-                deleteOption={() => handleDeleteTask(task.id)}
+                task={task}
+                transformationId={transformationId}
               />
             ))}
         </div>

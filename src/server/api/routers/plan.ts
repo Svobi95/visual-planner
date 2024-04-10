@@ -82,6 +82,11 @@ export const planRouter = createTRPCRouter({
                   },
                 },
               },
+              transformationDefinitionTasks: {
+                include: {
+                  taskDefinitionOptions: true,
+                },
+              },
             },
           },
         },
@@ -139,6 +144,11 @@ export const planRouter = createTRPCRouter({
                       digitalEntityFormFields: true,
                     },
                   },
+                },
+              },
+              transformationDefinitionTasks: {
+                include: {
+                  taskDefinitionOptions: true,
                 },
               },
             },
@@ -307,6 +317,29 @@ const copyExistingPlan = async (
         externalId: transformationDefinition.externalId,
       },
     })
+
+    // Copy transformation tasks
+    for (const task of transformationDefinition.transformationDefinitionTasks) {
+      const newTask = await db.taskDefinition.create({
+        data: {
+          title: task.title,
+          description: task.description,
+          transformationDefinitionId: newTranformation.id,
+          type: task.type,
+          createdAt: task.createdAt,
+        },
+      })
+
+      for (const taskOption of task.taskDefinitionOptions) {
+        await db.taskDefinitionOption.create({
+          data: {
+            title: taskOption.title,
+            createdAt: taskOption.createdAt,
+            taskDefinitionId: newTask.id,
+          },
+        })
+      }
+    }
 
     // Copy transformation inputs
     for (const input of transformationDefinition.transformationDefinitionInputs) {

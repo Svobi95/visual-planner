@@ -15,7 +15,25 @@ export const createTaskSchema = z.object({
   taskType: z.nativeEnum(TaskType),
 })
 
-export const updateTaskSchema = z.object({
+export const updateTitleTaskSchema = z.object({
   id: z.string(),
   title: z.string(),
+})
+
+export const updateDescriptionTaskSchema = z.object({
+  id: z.string(),
+  description: z.string(),
+})
+
+export const addOptionTaskSchema = z.object({
+  id: z.string(),
+})
+
+export const updateOptionTaskSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+})
+
+export const deleteOptionTaskSchema = z.object({
+  id: z.string(),
 })

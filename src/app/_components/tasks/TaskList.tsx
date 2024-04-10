@@ -1,10 +1,12 @@
-import { type TaskDefinition } from '@prisma/client'
+import { type TaskDefinitionOption, type TaskDefinition } from '@prisma/client'
 import { Text } from '../catalyst/text'
 import TaskBlock from './TaskBlock'
 
 interface TaskListProps {
   transformationId: string
-  tasks: TaskDefinition[]
+  tasks: (TaskDefinition & {
+    taskDefinitionOptions: TaskDefinitionOption[]
+  })[]
 }
 
 const TaskList: React.FC<TaskListProps> = ({ transformationId, tasks }) => {

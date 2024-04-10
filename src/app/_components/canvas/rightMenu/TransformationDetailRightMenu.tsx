@@ -72,7 +72,7 @@ const TransformationDetailRightMenu: React.FC<
   }
 
   return (
-    <div className="flex flex-col gap-8 px-4 pt-4">
+    <div className="flex flex-col gap-8 px-4 py-4">
       {isLoading ? (
         <Icon size="md">
           <LoadingSpinner />

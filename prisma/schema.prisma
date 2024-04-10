@@ -458,10 +458,21 @@ model TaskDefinition {
     dependentTasks                         TaskDependency[]                        @relation("task")
     dependentOnTask                        TaskDependency[]                        @relation("dependentTask")
     tasks                                  Task[]
+    taskDefinitionOptions                  TaskDefinitionOption[]
     transformationTemplateEachCycleTasks   TransformationTemplateEachCycleTask[]
     transformationTemplateBeforeStartTasks TransformationTemplateBeforeStartTask[]
     transformationTemplateAfterEndTasks    TransformationTemplateAfterEndTask[]
-    transformationDefinition               TransformationDefinition                @relation(fields: [transformationDefinitionId], references: [id])
+    transformationDefinition               TransformationDefinition                @relation(fields: [transformationDefinitionId], references: [id], onDelete: Cascade)
+}
+
+// Checklist of options for each task
+model TaskDefinitionOption {
+    id               String   @id @default(cuid())
+    title            String
+    createdAt        DateTime @default(now())
+    taskDefinitionId String
+
+    taskDefinition TaskDefinition @relation(fields: [taskDefinitionId], references: [id], onDelete: Cascade)
 }
 
 model TaskDependency {

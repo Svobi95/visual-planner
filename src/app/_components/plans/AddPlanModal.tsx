@@ -54,7 +54,7 @@ const AddPlanModal: React.FC<AddPlanModalProps> = ({
     mode: 'onChange',
   })
 
-  const plansQuery = api.plan.getAll.useQuery()
+  const plansQuery = api.plan.getAllInProject.useQuery({ projectId })
 
   const createPlanMutation = api.plan.create.useMutation({
     onSuccess: (data) => {
@@ -128,41 +128,47 @@ const AddPlanModal: React.FC<AddPlanModalProps> = ({
           </Text>
         </DialogTitle>
         <DialogBody>
-          <div className="flex flex-col gap-6">
-            <RadioGroup
-              value={creationMode}
-              onChange={(value) => setCreationMode(value as CreationMode)}
-            >
-              <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <RadioGroup
+                value={creationMode}
+                onChange={(value) => setCreationMode(value as CreationMode)}
+              >
                 <RadioField>
                   <Radio value="createNew" />
                   <Label className="!font-semibold">Create new</Label>
                 </RadioField>
-                <InputControlled
-                  label="Name"
-                  name="name"
-                  placeholder="Enter plan name..."
-                  error={errors.name?.message}
-                  disabled={creationMode !== 'createNew'}
-                />
-                <RadioField>
-                  <Radio value="selectExisting" title="Select from existing" />
-                  <Label className="!font-semibold">Select from existing</Label>
-                </RadioField>
+              </RadioGroup>
+              <InputControlled
+                label="Name"
+                name="name"
+                placeholder="Enter plan name..."
+                error={errors.name?.message}
+                disabled={creationMode !== 'createNew'}
+                required={creationMode === 'createNew'}
+              />
+            </div>
+            <RadioGroup
+              value={creationMode}
+              onChange={(value) => setCreationMode(value as CreationMode)}
+            >
+              <RadioField>
+                <Radio value="selectExisting" title="Select from existing" />
+                <Label className="!font-semibold">Select from existing</Label>
+              </RadioField>
 
-                <SelectControlled
-                  name="planId"
-                  error={errors.planId?.message}
-                  disabled={creationMode !== 'selectExisting'}
-                >
-                  <option value="">Select...</option>
-                  {plansQuery.data?.map((plan) => (
-                    <option key={plan.id} value={plan.id}>
-                      {plan.name}
-                    </option>
-                  ))}
-                </SelectControlled>
-              </div>
+              <SelectControlled
+                name="planId"
+                error={errors.planId?.message}
+                disabled={creationMode !== 'selectExisting'}
+              >
+                <option value="">Select...</option>
+                {plansQuery.data?.map((plan) => (
+                  <option key={plan.id} value={plan.id}>
+                    {plan.name}
+                  </option>
+                ))}
+              </SelectControlled>
             </RadioGroup>
           </div>
         </DialogBody>
