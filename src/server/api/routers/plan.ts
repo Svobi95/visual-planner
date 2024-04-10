@@ -47,7 +47,11 @@ export const planRouter = createTRPCRouter({
                   },
                 },
               },
-              transformationDefinitionTasks: true,
+              transformationDefinitionTasks: {
+                include: {
+                  taskDefinitionOptions: true,
+                },
+              },
             },
           },
         },
