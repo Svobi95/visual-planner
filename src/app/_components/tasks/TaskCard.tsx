@@ -181,7 +181,7 @@ const TaskCard: React.FC<TaskCardProps> = ({ transformationId, task }) => {
             onBlur={handleUpdateTaskDescription}
           />
         </div>
-        <Text className="text-sm">Options</Text>
+        <Text className="text-sm">Checklist</Text>
         {task.taskDefinitionOptions
           .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
           .map((option) => (
