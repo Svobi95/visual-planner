@@ -20,6 +20,7 @@ import { Radio, RadioField, RadioGroup } from '../catalyst/radio'
 import SelectControlled from '../catalyst/select'
 import { Label } from '../catalyst/fieldset'
 import { toast } from 'react-toastify'
+import { useState } from 'react'
 
 interface AddPlanModalProps {
   projectId: string
@@ -28,16 +29,19 @@ interface AddPlanModalProps {
 }
 
 const formSchema = z.object({
-  name: z.string(),
+  name: z.string().optional(),
   planId: z.string().optional(),
 })
 type FormValues = z.infer<typeof formSchema>
+
+type CreationMode = 'createNew' | 'selectExisting'
 
 const AddPlanModal: React.FC<AddPlanModalProps> = ({
   projectId,
   onCreated,
   onClose,
 }) => {
+  const [creationMode, setCreationMode] = useState<CreationMode>('createNew')
   const apiUtils = api.useUtils()
   const router = useRouter()
 
@@ -49,6 +53,8 @@ const AddPlanModal: React.FC<AddPlanModalProps> = ({
     },
     mode: 'onChange',
   })
+
+  const plansQuery = api.plan.getAllInProject.useQuery({ projectId })
 
   const createPlanMutation = api.plan.create.useMutation({
     onSuccess: (data) => {
@@ -63,8 +69,48 @@ const AddPlanModal: React.FC<AddPlanModalProps> = ({
     },
   })
 
-  const onSubmit: SubmitHandler<FormValues> = async ({ name }) => {
+  const createPlanFromExistingMutation =
+    api.plan.createFromExisting.useMutation({
+      onSuccess: (data) => {
+        void apiUtils.project.invalidate()
+        router.refresh()
+        onCreated(data)
+      },
+      onError: (error) => {
+        toast(error.message, {
+          type: 'error',
+        })
+      },
+    })
+
+  const submitNewPlan = (name: string | undefined, projectId: string) => {
+    if (!name) {
+      toast('Name is required when creating new plan', { type: 'error' })
+      return
+    }
     createPlanMutation.mutate({ name, projectId })
+  }
+
+  const submitPlanFromExisting = (
+    planId: string | undefined,
+    projectId: string,
+  ) => {
+    if (!planId || planId === '') {
+      toast('You must select a plan which will be duplicated', {
+        type: 'error',
+      })
+      return
+    }
+
+    createPlanFromExistingMutation.mutate({ planId, projectId })
+  }
+
+  const onSubmit: SubmitHandler<FormValues> = async ({ name, planId }) => {
+    if (creationMode === 'createNew') {
+      submitNewPlan(name, projectId)
+    } else {
+      submitPlanFromExisting(planId, projectId)
+    }
   }
 
   const {
@@ -82,11 +128,14 @@ const AddPlanModal: React.FC<AddPlanModalProps> = ({
           </Text>
         </DialogTitle>
         <DialogBody>
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-4">
-              <RadioGroup defaultValue="createNew">
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <RadioGroup
+                value={creationMode}
+                onChange={(value) => setCreationMode(value as CreationMode)}
+              >
                 <RadioField>
-                  <Radio value="createNew" color="purple" />
+                  <Radio value="createNew" />
                   <Label className="!font-semibold">Create new</Label>
                 </RadioField>
               </RadioGroup>
@@ -95,25 +144,31 @@ const AddPlanModal: React.FC<AddPlanModalProps> = ({
                 name="name"
                 placeholder="Enter plan name..."
                 error={errors.name?.message}
+                disabled={creationMode !== 'createNew'}
+                required={creationMode === 'createNew'}
               />
             </div>
-            <RadioGroup defaultValue="createNew">
-              <div className="flex flex-col gap-4">
-                <RadioField>
-                  <Radio
-                    value="selectExisting"
-                    title="Select from existing"
-                    disabled
-                  />
-                  <Label className="!font-semibold">Select from existing</Label>
-                </RadioField>
+            <RadioGroup
+              value={creationMode}
+              onChange={(value) => setCreationMode(value as CreationMode)}
+            >
+              <RadioField>
+                <Radio value="selectExisting" title="Select from existing" />
+                <Label className="!font-semibold">Select from existing</Label>
+              </RadioField>
 
-                <SelectControlled
-                  name="planId"
-                  error={errors.planId?.message}
-                  disabled
-                />
-              </div>
+              <SelectControlled
+                name="planId"
+                error={errors.planId?.message}
+                disabled={creationMode !== 'selectExisting'}
+              >
+                <option value="">Select...</option>
+                {plansQuery.data?.map((plan) => (
+                  <option key={plan.id} value={plan.id}>
+                    {plan.name}
+                  </option>
+                ))}
+              </SelectControlled>
             </RadioGroup>
           </div>
         </DialogBody>

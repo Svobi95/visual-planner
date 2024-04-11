@@ -53,6 +53,11 @@ const TransformationNode: React.FC<TransformationNodeProps> = ({
             No station
           </Text>
         )}
+        {transformation?.transformationDefinitionTasks.length ? (
+          <Text className="text-sm font-medium  text-content-secondary dark:text-content-secondary">
+            {transformation.transformationDefinitionTasks.length} tasks
+          </Text>
+        ) : null}
       </div>
     </NodeWrapper>
   )

@@ -1,5 +1,6 @@
 import {
   addUnassignedEntityToPlanSchema,
+  createFromExistingPlanSchema,
   createPlanSchema,
   deletePlanSchema,
   getAllPlansInProjectSchema,
@@ -10,6 +11,13 @@ import {
 import { createTRPCRouter, publicProcedure } from '../trpc'
 import { TRPCError } from '@trpc/server'
 import { createDownloadObjectFromPlan } from '~/utils/plan-utils'
+import {
+  type DigitalEntityFormField,
+  type PlanDefinition,
+  type PlanDefinitionUnassignedDigitalEntity,
+  type PrismaClient,
+} from '@prisma/client'
+import { type TransformationWithInputsAndOutputs } from '~/types/types'
 
 export const planRouter = createTRPCRouter({
   getSingle: publicProcedure
@@ -37,6 +45,11 @@ export const planRouter = createTRPCRouter({
                       digitalEntityFormFields: true,
                     },
                   },
+                },
+              },
+              transformationDefinitionTasks: {
+                include: {
+                  taskDefinitionOptions: true,
                 },
               },
             },
@@ -73,6 +86,11 @@ export const planRouter = createTRPCRouter({
                   },
                 },
               },
+              transformationDefinitionTasks: {
+                include: {
+                  taskDefinitionOptions: true,
+                },
+              },
             },
           },
         },
@@ -89,6 +107,11 @@ export const planRouter = createTRPCRouter({
 
       return plans
     }),
+  getAll: publicProcedure.query(async ({ ctx }) => {
+    const plans = await ctx.db.planDefinition.findMany()
+
+    return plans
+  }),
   create: publicProcedure
     .input(createPlanSchema)
     .mutation(async ({ ctx, input }) => {
@@ -100,6 +123,53 @@ export const planRouter = createTRPCRouter({
       })
 
       return newPlan
+    }),
+  createFromExisting: publicProcedure
+    .input(createFromExistingPlanSchema)
+    .mutation(async ({ ctx, input }) => {
+      const existingPlan = await ctx.db.planDefinition.findUnique({
+        where: { id: input.planId },
+        include: {
+          transformationDefintions: {
+            include: {
+              transformationDefinitionInputs: {
+                include: {
+                  digitalEntity: {
+                    include: {
+                      digitalEntityFormFields: true,
+                    },
+                  },
+                },
+              },
+              transformationDefinitionOutputs: {
+                include: {
+                  digitalEntity: {
+                    include: {
+                      digitalEntityFormFields: true,
+                    },
+                  },
+                },
+              },
+              transformationDefinitionTasks: {
+                include: {
+                  taskDefinitionOptions: true,
+                },
+              },
+            },
+          },
+          planDefinitionUnassignedDigitalEntities: {
+            include: {
+              digitalEntityFormFields: true,
+            },
+          },
+        },
+      })
+
+      if (!existingPlan) {
+        throw new TRPCError({ code: 'NOT_FOUND' })
+      }
+
+      return copyExistingPlan(existingPlan, input.projectId, ctx.db)
     }),
   update: publicProcedure
     .input(updatePlanSchema)
@@ -185,3 +255,193 @@ export const planRouter = createTRPCRouter({
       return 'Success'
     }),
 })
+
+const copyExistingPlan = async (
+  existingPlan: PlanDefinition & {
+    planDefinitionUnassignedDigitalEntities: (PlanDefinitionUnassignedDigitalEntity & {
+      digitalEntityFormFields: DigitalEntityFormField[]
+    })[]
+    transformationDefintions: TransformationWithInputsAndOutputs[]
+  },
+  projectId: string,
+  db: PrismaClient,
+) => {
+  const newPlan = await db.planDefinition.create({
+    data: {
+      name: `${existingPlan.name} - copy`,
+      projectId: projectId,
+    },
+  })
+
+  // One entity can be assigned to multiple transformation inputs or outpus
+  // so we create a map of already duplicated entities from existing plan
+  // and assign id of the new duplicated entity
+  const addedEntitiesIds: Record<string, string> = {}
+
+  // Copy unassigned entites
+  for (const unassignedEntity of existingPlan.planDefinitionUnassignedDigitalEntities) {
+    const newUnassignedEntity =
+      await db.planDefinitionUnassignedDigitalEntity.create({
+        data: {
+          type: unassignedEntity.type,
+          name: unassignedEntity.name,
+          planId: newPlan.id,
+          xCoordinate: unassignedEntity.xCoordinate,
+          yCoordinate: unassignedEntity.yCoordinate,
+          fileTypes: unassignedEntity.fileTypes ?? undefined,
+          fileDescription: unassignedEntity.fileDescription,
+        },
+      })
+    addedEntitiesIds[unassignedEntity.id] = newUnassignedEntity.id
+    for (const formField of unassignedEntity.digitalEntityFormFields) {
+      await db.digitalEntityFormField.create({
+        data: {
+          type: formField.type,
+          descriptionValue: formField.descriptionValue,
+          isMultipleSelect: formField.isMultipleSelect,
+          name: formField.name,
+          options: formField.options ?? undefined,
+          order: formField.order,
+          placeholder: formField.placeholder,
+          planDefinitionUnassignedDigitalEntityId: newUnassignedEntity.id,
+        },
+      })
+    }
+  }
+
+  for (const transformationDefinition of existingPlan.transformationDefintions) {
+    const newTranformation = await db.transformationDefinition.create({
+      data: {
+        name: transformationDefinition.name,
+        note: transformationDefinition.note,
+        planDefinitionId: newPlan.id,
+        stationId: transformationDefinition.stationId,
+        xCoordinate: transformationDefinition.xCoordinate,
+        yCoordinate: transformationDefinition.yCoordinate,
+        externalId: transformationDefinition.externalId,
+      },
+    })
+
+    // Copy transformation tasks
+    for (const task of transformationDefinition.transformationDefinitionTasks) {
+      const newTask = await db.taskDefinition.create({
+        data: {
+          title: task.title,
+          description: task.description,
+          transformationDefinitionId: newTranformation.id,
+          type: task.type,
+          createdAt: task.createdAt,
+        },
+      })
+
+      for (const taskOption of task.taskDefinitionOptions) {
+        await db.taskDefinitionOption.create({
+          data: {
+            title: taskOption.title,
+            createdAt: taskOption.createdAt,
+            taskDefinitionId: newTask.id,
+          },
+        })
+      }
+    }
+
+    // Copy transformation inputs
+    for (const input of transformationDefinition.transformationDefinitionInputs) {
+      if (input.digitalEntity) {
+        let newEntityId
+        if (!addedEntitiesIds[input.digitalEntity.id]) {
+          const newEntity =
+            await db.transformationDefinitionDigitalEntity.create({
+              data: {
+                type: input.digitalEntity.type,
+                name: input.digitalEntity.name,
+                xCoordinate: input.digitalEntity.xCoordinate,
+                yCoordinate: input.digitalEntity.yCoordinate,
+                fileTypes: input.digitalEntity.fileTypes ?? undefined,
+                fileDescription: input.digitalEntity.fileDescription,
+              },
+            })
+
+          for (const formField of input.digitalEntity.digitalEntityFormFields) {
+            await db.digitalEntityFormField.create({
+              data: {
+                type: formField.type,
+                descriptionValue: formField.descriptionValue,
+                isMultipleSelect: formField.isMultipleSelect,
+                name: formField.name,
+                options: formField.options ?? undefined,
+                order: formField.order,
+                placeholder: formField.placeholder,
+                transformationDefinitionDigitalEntityId: newEntity.id,
+              },
+            })
+          }
+
+          addedEntitiesIds[input.digitalEntity.id] = newEntity.id
+          newEntityId = newEntity.id
+        } else {
+          newEntityId = addedEntitiesIds[input.digitalEntity.id]
+        }
+
+        await db.transformationDefinitionInput.create({
+          data: {
+            type: input.type,
+            transformationDefinitionId: newTranformation.id,
+            transformationDefinitionDigitalEntityId: newEntityId,
+          },
+        })
+      }
+    }
+
+    // Copy transformation outuputs
+    for (const output of transformationDefinition.transformationDefinitionOutputs) {
+      if (output.digitalEntity) {
+        let newEntityId
+        if (!addedEntitiesIds[output.digitalEntity.id]) {
+          const newEntity =
+            await db.transformationDefinitionDigitalEntity.create({
+              data: {
+                type: output.digitalEntity.type,
+                name: output.digitalEntity.name,
+                xCoordinate: output.digitalEntity.xCoordinate,
+                yCoordinate: output.digitalEntity.yCoordinate,
+                fileTypes: output.digitalEntity.fileTypes ?? undefined,
+                fileDescription: output.digitalEntity.fileDescription,
+              },
+            })
+
+          for (const formField of output.digitalEntity
+            .digitalEntityFormFields) {
+            await db.digitalEntityFormField.create({
+              data: {
+                type: formField.type,
+                descriptionValue: formField.descriptionValue,
+                isMultipleSelect: formField.isMultipleSelect,
+                name: formField.name,
+                options: formField.options ?? undefined,
+                order: formField.order,
+                placeholder: formField.placeholder,
+                transformationDefinitionDigitalEntityId: newEntity.id,
+              },
+            })
+          }
+
+          addedEntitiesIds[output.digitalEntity.id] = newEntity.id
+          newEntityId = newEntity.id
+        } else {
+          newEntityId = addedEntitiesIds[output.digitalEntity.id]
+        }
+
+        await db.transformationDefinitionOutput.create({
+          data: {
+            type: output.type,
+            transformationDefinitionId: newTranformation.id,
+            transformationDefinitionDigitalEntityId: newEntityId,
+          },
+        })
+      }
+    }
+  }
+
+  return newPlan
+}

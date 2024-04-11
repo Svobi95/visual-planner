@@ -120,13 +120,11 @@ model TransformationDefinition {
     xCoordinate      Float   @default(0)
     yCoordinate      Float   @default(0)
 
-    planDefinition                          PlanDefinition                            @relation(fields: [planDefinitionId], references: [id], onDelete: Cascade)
-    transformationDefinitionInputs          TransformationDefinitionInput[]
-    transformationDefinitionOutputs         TransformationDefinitionOutput[]
-    station                                 Station?                                  @relation(fields: [stationId], references: [id], onDelete: SetNull)
-    TransformationDefinitionEachCycleTask   TransformationDefinitionEachCycleTask[]
-    TransformationDefinitionBeforeStartTask TransformationDefinitionBeforeStartTask[]
-    TransformationDefinitionAfterEndTask    TransformationDefinitionAfterEndTask[]
+    planDefinition                  PlanDefinition                   @relation(fields: [planDefinitionId], references: [id], onDelete: Cascade)
+    transformationDefinitionInputs  TransformationDefinitionInput[]
+    transformationDefinitionOutputs TransformationDefinitionOutput[]
+    station                         Station?                         @relation(fields: [stationId], references: [id], onDelete: SetNull)
+    transformationDefinitionTasks   TaskDefinition[]
 }
 
 model TransformationDefinitionInput {
@@ -447,22 +445,34 @@ model Supplier {
 }
 
 model TaskDefinition {
-    id                     String  @id @default(cuid())
-    externalId             String?
-    title                  String
-    description            String
+    id                         String   @id @default(cuid())
+    externalId                 String?
+    title                      String
+    description                String
     // It is possible to define how much time a task takes to complete
-    estimatedTimeInSeconds Int?
+    estimatedTimeInSeconds     Int?
+    transformationDefinitionId String
+    type                       TaskType
+    createdAt                  DateTime @default(now())
 
-    dependentTasks                           TaskDependency[]                          @relation("task")
-    dependentOnTask                          TaskDependency[]                          @relation("dependentTask")
-    tasks                                    Task[]
-    transformationDefinitionEachCycleTasks   TransformationDefinitionEachCycleTask[]
-    transformationDefinitionBeforeStartTasks TransformationDefinitionBeforeStartTask[]
-    transformationDefinitionAfterEndTasks    TransformationDefinitionAfterEndTask[]
-    transformationTemplateEachCycleTasks     TransformationTemplateEachCycleTask[]
-    transformationTemplateBeforeStartTasks   TransformationTemplateBeforeStartTask[]
-    transformationTemplateAfterEndTasks      TransformationTemplateAfterEndTask[]
+    dependentTasks                         TaskDependency[]                        @relation("task")
+    dependentOnTask                        TaskDependency[]                        @relation("dependentTask")
+    tasks                                  Task[]
+    taskDefinitionOptions                  TaskDefinitionOption[]
+    transformationTemplateEachCycleTasks   TransformationTemplateEachCycleTask[]
+    transformationTemplateBeforeStartTasks TransformationTemplateBeforeStartTask[]
+    transformationTemplateAfterEndTasks    TransformationTemplateAfterEndTask[]
+    transformationDefinition               TransformationDefinition                @relation(fields: [transformationDefinitionId], references: [id], onDelete: Cascade)
+}
+
+// Checklist of options for each task
+model TaskDefinitionOption {
+    id               String   @id @default(cuid())
+    title            String
+    createdAt        DateTime @default(now())
+    taskDefinitionId String
+
+    taskDefinition TaskDefinition @relation(fields: [taskDefinitionId], references: [id], onDelete: Cascade)
 }
 
 model TaskDependency {
@@ -517,36 +527,6 @@ model TransformationAfterEndTask {
     task           Task           @relation(fields: [taskId], references: [id])
 
     @@id([transformationId, taskId])
-}
-
-model TransformationDefinitionEachCycleTask {
-    transformationDefinitionId String
-    taskDefinitionId           String
-
-    transformationDefinition TransformationDefinition @relation(fields: [transformationDefinitionId], references: [id])
-    taskDefinition           TaskDefinition           @relation(fields: [taskDefinitionId], references: [id])
-
-    @@id([transformationDefinitionId, taskDefinitionId])
-}
-
-model TransformationDefinitionBeforeStartTask {
-    transformationDefinitionId String
-    taskDefinitionId           String
-
-    transformationDefinition TransformationDefinition @relation(fields: [transformationDefinitionId], references: [id])
-    taskDefinition           TaskDefinition           @relation(fields: [taskDefinitionId], references: [id])
-
-    @@id([transformationDefinitionId, taskDefinitionId])
-}
-
-model TransformationDefinitionAfterEndTask {
-    transformationDefinitionId String
-    taskDefinitionId           String
-
-    transformationDefinition TransformationDefinition @relation(fields: [transformationDefinitionId], references: [id])
-    taskDefinition           TaskDefinition           @relation(fields: [taskDefinitionId], references: [id])
-
-    @@id([transformationDefinitionId, taskDefinitionId])
 }
 
 model TransformationTemplateEachCycleTask {
@@ -672,6 +652,12 @@ enum DigitalEntityType {
 enum InputOutputType {
     Digital
     Production
+}
+
+enum TaskType {
+    BeforeStart
+    EachCycle
+    AfterEnd
 }
 
 model SeedSnapshot {

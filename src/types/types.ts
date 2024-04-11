@@ -1,4 +1,6 @@
 import {
+  type TaskDefinition,
+  type TaskDefinitionOption,
   type DigitalEntityFormField,
   type TransformationDefinition,
   type TransformationDefinitionDigitalEntity,
@@ -44,5 +46,8 @@ export type TransformationWithInputsAndOutputs = TransformationDefinition & {
           digitalEntityFormFields: DigitalEntityFormField[]
         })
       | null
+  })[]
+  transformationDefinitionTasks: (TaskDefinition & {
+    taskDefinitionOptions: TaskDefinitionOption[]
   })[]
 }

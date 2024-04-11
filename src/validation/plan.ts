@@ -18,6 +18,11 @@ export const createPlanSchema = z.object({
   name: z.string(),
 })
 
+export const createFromExistingPlanSchema = z.object({
+  projectId: z.string(),
+  planId: z.string(),
+})
+
 export const updatePlanSchema = z.object({
   id: z.string(),
   name: z.string(),
