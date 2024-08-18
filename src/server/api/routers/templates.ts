@@ -174,7 +174,7 @@ const createTemplateFromTransformation = async (
       await db.taskDefinitionOption.create({
         data: {
           taskDefinitionId: newTask.id,
-          title: taskOption.id,
+          title: taskOption.title,
           createdAt: new Date(),
         },
       })
