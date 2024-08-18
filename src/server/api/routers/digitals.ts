@@ -22,13 +22,12 @@ export const digitalsRouter = createTRPCRouter({
   getSingleForm: publicProcedure
     .input(getSingleFormSchema)
     .query(async ({ ctx, input }) => {
-      const unassigned =
-        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
-          where: { id: input.id },
-          include: {
-            digitalEntityFormFields: true,
-          },
-        })
+      const unassigned = await ctx.db.unassignedDigitalEntity.findUnique({
+        where: { id: input.id },
+        include: {
+          digitalEntityFormFields: true,
+        },
+      })
 
       if (unassigned) {
         return unassigned
@@ -51,10 +50,9 @@ export const digitalsRouter = createTRPCRouter({
   getSingleFile: publicProcedure
     .input(getSingleFormSchema)
     .query(async ({ ctx, input }) => {
-      const unassigned =
-        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
-          where: { id: input.id },
-        })
+      const unassigned = await ctx.db.unassignedDigitalEntity.findUnique({
+        where: { id: input.id },
+      })
 
       if (unassigned) {
         return unassigned
@@ -74,22 +72,20 @@ export const digitalsRouter = createTRPCRouter({
   updateName: publicProcedure
     .input(updateNameDigitalSchema)
     .mutation(async ({ ctx, input }) => {
-      const unassigned =
-        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
-          where: { id: input.id },
-          include: {
-            digitalEntityFormFields: true,
-          },
-        })
+      const unassigned = await ctx.db.unassignedDigitalEntity.findUnique({
+        where: { id: input.id },
+        include: {
+          digitalEntityFormFields: true,
+        },
+      })
 
       if (unassigned) {
-        const updatedDigital =
-          await ctx.db.planDefinitionUnassignedDigitalEntity.update({
-            where: { id: input.id },
-            data: {
-              name: input.name,
-            },
-          })
+        const updatedDigital = await ctx.db.unassignedDigitalEntity.update({
+          where: { id: input.id },
+          data: {
+            name: input.name,
+          },
+        })
         return updatedDigital
       }
       const assigned =
@@ -117,19 +113,17 @@ export const digitalsRouter = createTRPCRouter({
   updateFileDescription: publicProcedure
     .input(updateFileDescriptionDigitalSchema)
     .mutation(async ({ ctx, input }) => {
-      const unassigned =
-        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
-          where: { id: input.id },
-        })
+      const unassigned = await ctx.db.unassignedDigitalEntity.findUnique({
+        where: { id: input.id },
+      })
 
       if (unassigned) {
-        const updatedDigital =
-          await ctx.db.planDefinitionUnassignedDigitalEntity.update({
-            where: { id: input.id },
-            data: {
-              fileDescription: input.description,
-            },
-          })
+        const updatedDigital = await ctx.db.unassignedDigitalEntity.update({
+          where: { id: input.id },
+          data: {
+            fileDescription: input.description,
+          },
+        })
         return updatedDigital
       }
 
@@ -155,19 +149,17 @@ export const digitalsRouter = createTRPCRouter({
   updateFileTypes: publicProcedure
     .input(updateFileTypesDigitalSchema)
     .mutation(async ({ ctx, input }) => {
-      const unassigned =
-        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
-          where: { id: input.id },
-        })
+      const unassigned = await ctx.db.unassignedDigitalEntity.findUnique({
+        where: { id: input.id },
+      })
 
       if (unassigned) {
-        const updatedDigital =
-          await ctx.db.planDefinitionUnassignedDigitalEntity.update({
-            where: { id: input.id },
-            data: {
-              fileTypes: input.fileTypes,
-            },
-          })
+        const updatedDigital = await ctx.db.unassignedDigitalEntity.update({
+          where: { id: input.id },
+          data: {
+            fileTypes: input.fileTypes,
+          },
+        })
         return updatedDigital
       }
 
@@ -193,13 +185,12 @@ export const digitalsRouter = createTRPCRouter({
   addFormField: publicProcedure
     .input(addFormFieldDigitalSchema)
     .mutation(async ({ ctx, input }) => {
-      const unassigned =
-        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
-          where: { id: input.id },
-          include: {
-            digitalEntityFormFields: true,
-          },
-        })
+      const unassigned = await ctx.db.unassignedDigitalEntity.findUnique({
+        where: { id: input.id },
+        include: {
+          digitalEntityFormFields: true,
+        },
+      })
 
       if (unassigned) {
         if (unassigned.type !== 'Form') {
@@ -213,7 +204,7 @@ export const digitalsRouter = createTRPCRouter({
           data: {
             name: '',
             type: input.type,
-            planDefinitionUnassignedDigitalEntityId: unassigned.id,
+            unassignedDigitalEntityId: unassigned.id,
             order: unassigned.digitalEntityFormFields.length,
           },
         })
@@ -319,13 +310,12 @@ export const digitalsRouter = createTRPCRouter({
   moveFormFieldBelow: publicProcedure
     .input(moveFormFieldBelowDigitalSchema)
     .mutation(async ({ ctx, input }) => {
-      const unassigned =
-        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
-          where: { id: input.formId },
-          include: {
-            digitalEntityFormFields: true,
-          },
-        })
+      const unassigned = await ctx.db.unassignedDigitalEntity.findUnique({
+        where: { id: input.formId },
+        include: {
+          digitalEntityFormFields: true,
+        },
+      })
 
       if (unassigned) {
         await moveFormField(
@@ -365,13 +355,12 @@ export const digitalsRouter = createTRPCRouter({
   moveFormFieldAbove: publicProcedure
     .input(moveFormFieldAboveDigitalSchema)
     .mutation(async ({ ctx, input }) => {
-      const unassigned =
-        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
-          where: { id: input.formId },
-          include: {
-            digitalEntityFormFields: true,
-          },
-        })
+      const unassigned = await ctx.db.unassignedDigitalEntity.findUnique({
+        where: { id: input.formId },
+        include: {
+          digitalEntityFormFields: true,
+        },
+      })
 
       if (unassigned) {
         await moveFormField(
@@ -411,13 +400,12 @@ export const digitalsRouter = createTRPCRouter({
   removeFormField: publicProcedure
     .input(removeFormFieldDigitalSchema)
     .mutation(async ({ ctx, input }) => {
-      const unassigned =
-        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
-          where: { id: input.formId },
-          include: {
-            digitalEntityFormFields: true,
-          },
-        })
+      const unassigned = await ctx.db.unassignedDigitalEntity.findUnique({
+        where: { id: input.formId },
+        include: {
+          digitalEntityFormFields: true,
+        },
+      })
 
       if (unassigned) {
         const deletedFormField = unassigned.digitalEntityFormFields.find(
@@ -493,20 +481,19 @@ export const digitalsRouter = createTRPCRouter({
   delete: publicProcedure
     .input(deleteEntityDigitalSchema)
     .mutation(async ({ ctx, input }) => {
-      const unassigned =
-        await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
-          where: { id: input.id },
-          include: {
-            digitalEntityFormFields: true,
-          },
-        })
+      const unassigned = await ctx.db.unassignedDigitalEntity.findUnique({
+        where: { id: input.id },
+        include: {
+          digitalEntityFormFields: true,
+        },
+      })
 
       if (unassigned) {
         await ctx.db.digitalEntityFormField.deleteMany({
-          where: { planDefinitionUnassignedDigitalEntityId: input.id },
+          where: { unassignedDigitalEntityId: input.id },
         })
 
-        await ctx.db.planDefinitionUnassignedDigitalEntity.delete({
+        await ctx.db.unassignedDigitalEntity.delete({
           where: { id: input.id },
         })
 

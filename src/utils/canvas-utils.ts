@@ -1,4 +1,4 @@
-import { type PlanDefinitionUnassignedDigitalEntity } from '@prisma/client'
+import { type UnassignedDigitalEntity } from '@prisma/client'
 import { type Edge, MarkerType, type Node } from 'reactflow'
 import { type TransformationWithInputsAndOutputs } from '~/types/types'
 
@@ -57,7 +57,7 @@ export const getAllNodesFromTransformations = (
 }
 
 export const getAllNodesFromUnassignedEntities = (
-  entities: PlanDefinitionUnassignedDigitalEntity[],
+  entities: UnassignedDigitalEntity[],
 ): Node[] => {
   const result: Node[] = []
   for (const entity of entities) {

@@ -14,8 +14,16 @@ export const deleteTransformationSchema = z.object({
 
 export const createTransformationSchema = z.object({
   id: z.string(),
-  planId: z.string(),
+  planId: z.string().nullable(),
+  transformationTemplateId: z.string().nullable(),
   name: z.string(),
+  xCoordinate: z.number(),
+  yCoordinate: z.number(),
+})
+
+export const createFromTemplateTransformationSchema = z.object({
+  planId: z.string(),
+  transformationTemplateId: z.string(),
   xCoordinate: z.number(),
   yCoordinate: z.number(),
 })

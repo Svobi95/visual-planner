@@ -8,14 +8,22 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
 import InvisibleInput from '../../elements/InvisibleInput'
 import TaskList from '../../tasks/TaskList'
+import {
+  Dropdown,
+  DropdownButton,
+  DropdownItem,
+  DropdownMenu,
+} from '../../catalyst/dropdown'
+import { EllipsisHorizontalIcon } from '@heroicons/react/16/solid'
 
 interface TransformationDetailRightMenuProps {
   transformationId: string
+  allowCreatingTemplate: boolean
 }
 
 const TransformationDetailRightMenu: React.FC<
   TransformationDetailRightMenuProps
-> = ({ transformationId }) => {
+> = ({ transformationId, allowCreatingTemplate }) => {
   const router = useRouter()
   const apiUtils = api.useUtils()
 
@@ -54,6 +62,23 @@ const TransformationDetailRightMenu: React.FC<
     },
   })
 
+  const createFromExistingMutation =
+    api.template.createFromExisting.useMutation({
+      onSuccess: async () => {
+        toast(
+          `Template successfully saved as '${transformation?.name} - Template'`,
+          {
+            type: 'success',
+          },
+        )
+      },
+      onError: (error) => {
+        toast(error.message, {
+          type: 'error',
+        })
+      },
+    })
+
   const handleSaveNewName = async (newValue: string): Promise<void> => {
     await updateNameMutation.mutateAsync({
       id: transformationId,
@@ -71,6 +96,12 @@ const TransformationDetailRightMenu: React.FC<
     })
   }
 
+  const handleCreateTemplate = async () => {
+    await createFromExistingMutation.mutateAsync({
+      transformationId,
+    })
+  }
+
   return (
     <div className="flex flex-col gap-8 px-4 py-4">
       {isLoading ? (
@@ -81,11 +112,33 @@ const TransformationDetailRightMenu: React.FC<
         <>
           {transformation ? (
             <>
-              <InvisibleInput
-                value={transformation.name}
-                onSaveValue={handleSaveNewName}
-                isLoading={updateNameMutation.isLoading}
-              />
+              <div className="flex justify-between">
+                <InvisibleInput
+                  value={transformation.name}
+                  onSaveValue={handleSaveNewName}
+                  isLoading={updateNameMutation.isLoading}
+                />
+
+                {allowCreatingTemplate ? (
+                  <div className="-mx-3 -my-1.5 sm:-mx-2.5">
+                    <Dropdown>
+                      <DropdownButton
+                        plain
+                        color="light"
+                        aria-label="Create template"
+                      >
+                        <EllipsisHorizontalIcon />
+                      </DropdownButton>
+
+                      <DropdownMenu anchor="bottom start" className={'z-[1]'}>
+                        <DropdownItem onClick={() => handleCreateTemplate()}>
+                          <span className="ml-2">Template</span>
+                        </DropdownItem>
+                      </DropdownMenu>
+                    </Dropdown>
+                  </div>
+                ) : null}
+              </div>
 
               <Text className="text-xs font-medium text-content-secondary dark:text-content-secondary">
                 {transformation.transformationDefinitionInputs.length ?? 0}{' '}

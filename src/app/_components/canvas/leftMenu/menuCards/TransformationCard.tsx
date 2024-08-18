@@ -5,18 +5,26 @@ import { Icon } from '../../../elements/Icon'
 import { type DragEvent } from 'react'
 
 interface TransformationsCardProps {
+  id?: string
   name: string
   inputsCount: number
   outputCount: number
 }
 const TransformationsCard: React.FC<TransformationsCardProps> = ({
+  id,
   name,
   inputsCount,
   outputCount,
 }) => {
   const onDragStart = (event: DragEvent) => {
-    event.dataTransfer.setData('nodeType', 'transformation')
-    event.dataTransfer.setData('name', 'New transformation')
+    if (id) {
+      event.dataTransfer.setData('nodeType', 'transformation')
+      event.dataTransfer.setData('name', name)
+      event.dataTransfer.setData('transformationTemplateId', id)
+    } else {
+      event.dataTransfer.setData('nodeType', 'transformation')
+      event.dataTransfer.setData('name', 'New transformation')
+    }
   }
 
   return (

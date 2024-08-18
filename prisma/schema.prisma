@@ -90,37 +90,41 @@ model PlanDefinition {
     projectId    String
     canvas       Json?
 
-    project                                 Project                                 @relation(fields: [projectId], references: [id], onDelete: Cascade)
-    transformationDefintions                TransformationDefinition[]
+    project                                 Project                    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+    transformationDefinitions               TransformationDefinition[]
     productionRuns                          ProductionRun[]
-    planDefinitionUnassignedDigitalEntities PlanDefinitionUnassignedDigitalEntity[]
+    planDefinitionUnassignedDigitalEntities UnassignedDigitalEntity[]
 }
 
-model PlanDefinitionUnassignedDigitalEntity {
-    id              String            @id @default(cuid())
-    name            String
-    planId          String
-    fileDescription String?
-    fileTypes       String?
-    type            DigitalEntityType
-    xCoordinate     Float             @default(0)
-    yCoordinate     Float             @default(0)
+model UnassignedDigitalEntity {
+    id                       String            @id @default(cuid())
+    name                     String
+    planId                   String?
+    transformationTemplateId String?
+    fileDescription          String?
+    fileTypes                String?
+    type                     DigitalEntityType
+    xCoordinate              Float             @default(0)
+    yCoordinate              Float             @default(0)
 
-    planDefinition          PlanDefinition           @relation(fields: [planId], references: [id], onDelete: Cascade)
+    planDefinition          PlanDefinition?          @relation(fields: [planId], references: [id], onDelete: Cascade)
+    transformationTemplate  TransformationTemplate?  @relation(fields: [transformationTemplateId], references: [id], onDelete: Cascade)
     digitalEntityFormFields DigitalEntityFormField[]
 }
 
 model TransformationDefinition {
-    id               String  @id @default(cuid())
-    externalId       String
-    planDefinitionId String
-    name             String
-    note             String?
-    stationId        String?
-    xCoordinate      Float   @default(0)
-    yCoordinate      Float   @default(0)
+    id                       String  @id @default(cuid())
+    externalId               String
+    planDefinitionId         String?
+    transformationTemplateId String?
+    name                     String
+    note                     String?
+    stationId                String?
+    xCoordinate              Float   @default(0)
+    yCoordinate              Float   @default(0)
 
-    planDefinition                  PlanDefinition                   @relation(fields: [planDefinitionId], references: [id], onDelete: Cascade)
+    planDefinition                  PlanDefinition?                  @relation(fields: [planDefinitionId], references: [id], onDelete: Cascade)
+    transformationTemplate          TransformationTemplate?          @relation(fields: [transformationTemplateId], references: [id])
     transformationDefinitionInputs  TransformationDefinitionInput[]
     transformationDefinitionOutputs TransformationDefinitionOutput[]
     station                         Station?                         @relation(fields: [stationId], references: [id], onDelete: SetNull)
@@ -128,11 +132,12 @@ model TransformationDefinition {
 }
 
 model TransformationDefinitionInput {
-    id                                         String                                    @id @default(cuid())
+    id                                         String          @id @default(cuid())
     transformationDefinitionId                 String
     type                                       InputOutputType
     transformationDefinitionProductionEntityId String?
     transformationDefinitionDigitalEntityId    String?
+
     transformationDefinition                   TransformationDefinition                  @relation(fields: [transformationDefinitionId], references: [id], onDelete: Cascade)
     digitalEntity                              TransformationDefinitionDigitalEntity?    @relation(fields: [transformationDefinitionDigitalEntityId], references: [id])
     transformationDefinitionProductionEntities TransformationDefinitionProductionEntity? @relation(fields: [transformationDefinitionProductionEntityId], references: [id])
@@ -165,19 +170,21 @@ model TransformationDefinitionDigitalEntity {
 }
 
 model DigitalEntityFormField {
-    id                                      String        @id @default(cuid())
-    order                                   Int           @default(0)
-    name                                    String?
-    placeholder                             String?
-    descriptionValue                        String?
-    type                                    FormInputType
-    isMultipleSelect                        Boolean       @default(false)
-    options                                 Json?
-    planDefinitionUnassignedDigitalEntityId String?
-    transformationDefinitionDigitalEntityId String?
+    id                                              String        @id @default(cuid())
+    order                                           Int           @default(0)
+    name                                            String?
+    placeholder                                     String?
+    descriptionValue                                String?
+    type                                            FormInputType
+    isMultipleSelect                                Boolean       @default(false)
+    options                                         Json?
+    unassignedDigitalEntityId                       String?
+    transformationDefinitionDigitalEntityId         String?
+    transformationTemplateUnassignedDigitalEntityId String?
+    transformationTemplateDigitalEntityId           String?
 
     transformationDefinitionDigitalEntity TransformationDefinitionDigitalEntity? @relation(fields: [transformationDefinitionDigitalEntityId], references: [id])
-    tlanDefinitionUnassignedDigitalEntity PlanDefinitionUnassignedDigitalEntity? @relation(fields: [planDefinitionUnassignedDigitalEntityId], references: [id])
+    unassignedDigitalEntity               UnassignedDigitalEntity?               @relation(fields: [unassignedDigitalEntityId], references: [id])
 }
 
 model TransformationDefinitionProductionEntity {
@@ -197,60 +204,93 @@ model TransformationDefinitionProductionEntity {
 // =======
 
 model TransformationTemplate {
-    id               String  @id @default(cuid())
-    externalId       String
-    planDefinitionId String
-    name             String
-    stationId        String?
+    id           String   @id @default(cuid())
+    externalId   String
+    name         String
+    lastEditedAt DateTime @default(now())
 
-    station                                Station?                                @relation(fields: [stationId], references: [id], onDelete: Cascade)
-    transformationTemplateInput            TransformationTemplateInput[]
-    transformationTemplateOutput           TransformationTemplateOutput[]
-    transformationTemplateEachCycleTasks   TransformationTemplateEachCycleTask[]
-    transformationTemplateBeforeStartTasks TransformationTemplateBeforeStartTask[]
-    transformationTemplateAfterEndTasks    TransformationTemplateAfterEndTask[]
+    transformationDefinitions TransformationDefinition[]
+    unassignedDigitalEntities UnassignedDigitalEntity[]
 }
 
-model TransformationTemplateInput {
-    id                       String @id @default(cuid())
-    transformationTemplateId String
+// model TransformationTemplateUnassignedDigitalEntity {
+//     id                       String            @id @default(cuid())
+//     name                     String
+//     transformationTemplateId String
+//     fileDescription          String?
+//     fileTypes                String?
+//     type                     DigitalEntityType
+//     xCoordinate              Float             @default(0)
+//     yCoordinate              Float             @default(0)
 
-    transformationTemplate                   TransformationTemplate                   @relation(fields: [transformationTemplateId], references: [id])
-    transformationTemplateDigitalEntities    TransformationTemplateDigitalEntity[]
-    transformationTemplateProductionEntities TransformationTemplateProductionEntity[]
-}
+//     planDefinition          TransformationTemplate   @relation(fields: [transformationTemplateId], references: [id], onDelete: Cascade)
+//     digitalEntityFormFields DigitalEntityFormField[]
+// }
 
-model TransformationTemplateOutput {
-    id                       String @id @default(cuid())
-    transformationTemplateId String
+// model TransformationTemplateNode {
+//     id                       String  @id @default(cuid())
+//     externalId               String
+//     name                     String
+//     note                     String?
+//     stationId                String?
+//     xCoordinate              Float   @default(0)
+//     yCoordinate              Float   @default(0)
+//     transformationTemplateId String
 
-    transformationTemplate                   TransformationTemplate                   @relation(fields: [transformationTemplateId], references: [id])
-    transformationTemplateDigitalEntities    TransformationTemplateDigitalEntity[]
-    transformationTemplateProductionEntities TransformationTemplateProductionEntity[]
-}
+//     transformationTemplate        TransformationTemplate         @relation(fields: [transformationTemplateId], references: [id])
+//     transformationTemplateInputs  TransformationTemplateInput[]
+//     transformationTemplateOutputs TransformationTemplateOutput[]
+//     station                       Station?                       @relation(fields: [stationId], references: [id])
+//     taskDefinitions               TaskDefinition[]
+// }
 
-model TransformationTemplateDigitalEntity {
-    id                        String @id @default(cuid())
-    templateInputId           String
-    templateOutputId          String
-    digitalEntityDefinitionId String
+// model TransformationTemplateInput {
+//     id                                    String  @id @default(cuid())
+//     transformationTemplateNodeId          String
+//     transformationTemplateDigitalEntityId String?
 
-    transformationTemplateOutput TransformationTemplateOutput @relation(fields: [templateOutputId], references: [id], onDelete: Cascade)
-    transformationTemplateInput  TransformationTemplateInput  @relation(fields: [templateInputId], references: [id], onDelete: Cascade)
-    digitalEntityDefinition      DigitalEntityDefinition      @relation(fields: [digitalEntityDefinitionId], references: [id])
-}
+//     transformationTemplateNode               TransformationTemplateNode               @relation(fields: [transformationTemplateNodeId], references: [id])
+//     transformationTemplateDigitalEntity      TransformationTemplateDigitalEntity?     @relation(fields: [transformationTemplateDigitalEntityId], references: [id])
+//     transformationTemplateProductionEntities TransformationTemplateProductionEntity[]
+// }
 
-model TransformationTemplateProductionEntity {
-    id                           String @id @default(cuid())
-    quantity                     Int
-    templateInputId              String
-    templateOutputId             String
-    productionEntityDefinitionId String
+// model TransformationTemplateOutput {
+//     id                                    String  @id @default(cuid())
+//     transformationTemplateNodeId          String
+//     transformationTemplateDigitalEntityId String?
 
-    transformationTemplateOutput TransformationTemplateOutput @relation(fields: [templateOutputId], references: [id])
-    transformationTemplateInput  TransformationTemplateInput  @relation(fields: [templateInputId], references: [id])
-    productionEntityDefinition   ProductionEntityDefinition   @relation(fields: [productionEntityDefinitionId], references: [id])
-}
+//     transformationTemplateNode               TransformationTemplateNode               @relation(fields: [transformationTemplateNodeId], references: [id])
+//     transformationTemplateDigitalEntity      TransformationTemplateDigitalEntity?     @relation(fields: [transformationTemplateDigitalEntityId], references: [id])
+//     transformationTemplateProductionEntities TransformationTemplateProductionEntity[]
+// }
+
+// model TransformationTemplateDigitalEntity {
+//     id                        String            @id @default(cuid())
+//     name                      String
+//     fileDescription           String?
+//     fileTypes                 String?
+//     type                      DigitalEntityType
+//     xCoordinate               Float             @default(0)
+//     yCoordinate               Float             @default(0)
+//     digitalEntityDefinitionId String?
+
+//     transformationTemplateOutputs TransformationTemplateOutput[]
+//     transformationTemplateInputs  TransformationTemplateInput[]
+//     digitalEntityFormFields       DigitalEntityFormField[]
+//     digitalEntityDefinition       DigitalEntityDefinition?       @relation(fields: [digitalEntityDefinitionId], references: [id])
+// }
+
+// model TransformationTemplateProductionEntity {
+//     id                           String @id @default(cuid())
+//     quantity                     Int
+//     templateInputId              String
+//     templateOutputId             String
+//     productionEntityDefinitionId String
+
+//     transformationTemplateOutput TransformationTemplateOutput @relation(fields: [templateOutputId], references: [id])
+//     transformationTemplateInput  TransformationTemplateInput  @relation(fields: [templateInputId], references: [id])
+//     productionEntityDefinition   ProductionEntityDefinition   @relation(fields: [productionEntityDefinitionId], references: [id])
+// }
 
 // =======
 // Plan runs
@@ -358,8 +398,7 @@ model DigitalEntityDefinition {
     name String
     type String
 
-    digitalEntities                       DigitalEntity[]
-    transformationTemplateDigitalEntities TransformationTemplateDigitalEntity[]
+    digitalEntities DigitalEntity[]
 }
 
 // Represents a live instance of a production entity within the manufacturing process.
@@ -402,7 +441,6 @@ model ProductionEntityDefinition {
     supplier                                   Supplier?                                  @relation(fields: [supplierId], references: [id])
     productionEntities                         ProductionEntity[]
     transformationDefinitionProductionEntities TransformationDefinitionProductionEntity[]
-    transformationTemplateProductionEntities   TransformationTemplateProductionEntity[]
     // Provides functionality for managing substitution of this production entity
     // in the manufacturing process.
     productionEntitySubstitutions              ProductionEntitySubstitutions[]            @relation("productionEntity")
@@ -426,7 +464,6 @@ model Station {
     name       String
 
     transformationDefinitions TransformationDefinition[]
-    transformationTemplates   TransformationTemplate[]
     transformations           Transformation[]
 }
 
@@ -445,24 +482,22 @@ model Supplier {
 }
 
 model TaskDefinition {
-    id                         String   @id @default(cuid())
-    externalId                 String?
-    title                      String
-    description                String
+    id                           String   @id @default(cuid())
+    externalId                   String?
+    title                        String
+    description                  String
     // It is possible to define how much time a task takes to complete
-    estimatedTimeInSeconds     Int?
-    transformationDefinitionId String
-    type                       TaskType
-    createdAt                  DateTime @default(now())
+    estimatedTimeInSeconds       Int?
+    transformationDefinitionId   String
+    transformationTemplateNodeId String?
+    type                         TaskType
+    createdAt                    DateTime @default(now())
 
-    dependentTasks                         TaskDependency[]                        @relation("task")
-    dependentOnTask                        TaskDependency[]                        @relation("dependentTask")
-    tasks                                  Task[]
-    taskDefinitionOptions                  TaskDefinitionOption[]
-    transformationTemplateEachCycleTasks   TransformationTemplateEachCycleTask[]
-    transformationTemplateBeforeStartTasks TransformationTemplateBeforeStartTask[]
-    transformationTemplateAfterEndTasks    TransformationTemplateAfterEndTask[]
-    transformationDefinition               TransformationDefinition                @relation(fields: [transformationDefinitionId], references: [id], onDelete: Cascade)
+    dependentTasks           TaskDependency[]         @relation("task")
+    dependentOnTask          TaskDependency[]         @relation("dependentTask")
+    tasks                    Task[]
+    taskDefinitionOptions    TaskDefinitionOption[]
+    transformationDefinition TransformationDefinition @relation(fields: [transformationDefinitionId], references: [id], onDelete: Cascade)
 }
 
 // Checklist of options for each task
@@ -527,36 +562,6 @@ model TransformationAfterEndTask {
     task           Task           @relation(fields: [taskId], references: [id])
 
     @@id([transformationId, taskId])
-}
-
-model TransformationTemplateEachCycleTask {
-    transformationTemplateId String
-    taskDefinitionId         String
-
-    transformationTemplate TransformationTemplate @relation(fields: [transformationTemplateId], references: [id])
-    taskDefinition         TaskDefinition         @relation(fields: [taskDefinitionId], references: [id])
-
-    @@id([transformationTemplateId, taskDefinitionId])
-}
-
-model TransformationTemplateBeforeStartTask {
-    transformationTemplateId String
-    taskDefinitionId         String
-
-    transformationTemplate TransformationTemplate @relation(fields: [transformationTemplateId], references: [id])
-    taskDefinition         TaskDefinition         @relation(fields: [taskDefinitionId], references: [id])
-
-    @@id([transformationTemplateId, taskDefinitionId])
-}
-
-model TransformationTemplateAfterEndTask {
-    transformationTemplateId String
-    taskDefinitionId         String
-
-    transformationTemplate TransformationTemplate @relation(fields: [transformationTemplateId], references: [id])
-    taskDefinition         TaskDefinition         @relation(fields: [taskDefinitionId], references: [id])
-
-    @@id([transformationTemplateId, taskDefinitionId])
 }
 
 // =======

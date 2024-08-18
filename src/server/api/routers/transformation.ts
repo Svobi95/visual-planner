@@ -1,6 +1,7 @@
 import {
   addInputToTransformationSchema,
   addOutputToTransformationSchema,
+  createFromTemplateTransformationSchema,
   createTransformationSchema,
   deleteTransformationSchema,
   getAllTransformationsInPlanSchema,
@@ -18,11 +19,14 @@ import {
 import { createTRPCRouter, publicProcedure } from '../trpc'
 import { TRPCError } from '@trpc/server'
 import {
+  type TransformationTemplate,
   type PrismaClient,
   type TransformationDefinitionDigitalEntity,
   type TransformationDefinitionInput,
   type TransformationDefinitionOutput,
 } from '@prisma/client'
+import { type TransformationWithInputsAndOutputs } from '../../../types/types'
+import { v4 as uuidv4 } from 'uuid'
 
 export const transformationRouter = createTRPCRouter({
   getSingle: publicProcedure
@@ -64,11 +68,58 @@ export const transformationRouter = createTRPCRouter({
           xCoordinate: input.xCoordinate,
           yCoordinate: input.yCoordinate,
           planDefinitionId: input.planId,
+          transformationTemplateId: input.transformationTemplateId,
           externalId: '',
         },
       })
 
       return newTransformation
+    }),
+  createFromTemplate: publicProcedure
+    .input(createFromTemplateTransformationSchema)
+    .mutation(async ({ ctx, input }) => {
+      const template = await ctx.db.transformationTemplate.findUniqueOrThrow({
+        where: { id: input.transformationTemplateId },
+        include: {
+          transformationDefinitions: {
+            include: {
+              transformationDefinitionInputs: {
+                include: {
+                  digitalEntity: {
+                    include: {
+                      digitalEntityFormFields: true,
+                    },
+                  },
+                },
+              },
+              transformationDefinitionOutputs: {
+                include: {
+                  digitalEntity: {
+                    include: {
+                      digitalEntityFormFields: true,
+                    },
+                  },
+                },
+              },
+              transformationDefinitionTasks: {
+                include: {
+                  taskDefinitionOptions: true,
+                },
+              },
+            },
+          },
+        },
+      })
+
+      const result = addTransformationTemplateToPlan(
+        template,
+        input.planId,
+        input.xCoordinate,
+        input.yCoordinate,
+        ctx.db,
+      )
+
+      return result
     }),
   updateName: publicProcedure
     .input(updateNameTransformationSchema)
@@ -132,7 +183,7 @@ export const transformationRouter = createTRPCRouter({
         input.inputEntityType === 'form'
       ) {
         const unassignedEntity =
-          await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
+          await ctx.db.unassignedDigitalEntity.findUnique({
             where: { id: input.inputEntityId },
           })
 
@@ -150,7 +201,7 @@ export const transformationRouter = createTRPCRouter({
           })
 
           // remove entity from unassigned
-          await ctx.db.planDefinitionUnassignedDigitalEntity.delete({
+          await ctx.db.unassignedDigitalEntity.delete({
             where: { id: unassignedEntity.id },
           })
 
@@ -188,7 +239,7 @@ export const transformationRouter = createTRPCRouter({
         input.outputEntityType === 'form'
       ) {
         const unassignedEntity =
-          await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
+          await ctx.db.unassignedDigitalEntity.findUnique({
             where: { id: input.outputEntityId },
           })
 
@@ -206,7 +257,7 @@ export const transformationRouter = createTRPCRouter({
           })
 
           // remove entity from unassigned
-          await ctx.db.planDefinitionUnassignedDigitalEntity.delete({
+          await ctx.db.unassignedDigitalEntity.delete({
             where: { id: unassignedEntity.id },
           })
 
@@ -260,6 +311,9 @@ export const transformationRouter = createTRPCRouter({
         if (transformationInput && transformationInput.digitalEntity) {
           const planId =
             transformationInput.transformationDefinition.planDefinitionId
+          const transformationTemplateId =
+            transformationInput.transformationDefinition
+              .transformationTemplateId
           const digitalEntity = transformationInput.digitalEntity
           const numberOfEnityConnections =
             (digitalEntity.transformationDefinitionInputs.length || 0) +
@@ -267,7 +321,12 @@ export const transformationRouter = createTRPCRouter({
 
           // if the old entity was connected only to this transformation, it becomes unassigned
           if (numberOfEnityConnections === 1) {
-            await createUnassignedEntity(digitalEntity, planId, ctx.db)
+            await createUnassignedEntity(
+              digitalEntity,
+              planId,
+              transformationTemplateId,
+              ctx.db,
+            )
 
             await ctx.db.transformationDefinitionDigitalEntity.delete({
               where: { id: digitalEntity.id },
@@ -275,7 +334,7 @@ export const transformationRouter = createTRPCRouter({
           }
 
           const newEntityUnassigned =
-            await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
+            await ctx.db.unassignedDigitalEntity.findUnique({
               where: { id: input.newEntityId },
             })
 
@@ -284,7 +343,7 @@ export const transformationRouter = createTRPCRouter({
             await createAssignedEntity(newEntityUnassigned, ctx.db)
 
             // remove entity from unassigned
-            await ctx.db.planDefinitionUnassignedDigitalEntity.delete({
+            await ctx.db.unassignedDigitalEntity.delete({
               where: { id: newEntityUnassigned.id },
             })
           }
@@ -329,6 +388,9 @@ export const transformationRouter = createTRPCRouter({
         if (transformationOutput && transformationOutput.digitalEntity) {
           const planId =
             transformationOutput.transformationDefinition.planDefinitionId
+          const transformationTemplateId =
+            transformationOutput.transformationDefinition
+              .transformationTemplateId
           const digitalEntity = transformationOutput.digitalEntity
           const numberOfEnityConnections =
             (digitalEntity.transformationDefinitionInputs.length || 0) +
@@ -336,7 +398,12 @@ export const transformationRouter = createTRPCRouter({
 
           // if the old entity was connected only to this transformation, it becomes unassigned
           if (numberOfEnityConnections === 1) {
-            await createUnassignedEntity(digitalEntity, planId, ctx.db)
+            await createUnassignedEntity(
+              digitalEntity,
+              planId,
+              transformationTemplateId,
+              ctx.db,
+            )
 
             await ctx.db.transformationDefinitionDigitalEntity.delete({
               where: { id: digitalEntity.id },
@@ -344,7 +411,7 @@ export const transformationRouter = createTRPCRouter({
           }
 
           const newEntityUnassigned =
-            await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
+            await ctx.db.unassignedDigitalEntity.findUnique({
               where: { id: input.newEntityId },
             })
 
@@ -353,7 +420,7 @@ export const transformationRouter = createTRPCRouter({
             await createAssignedEntity(newEntityUnassigned, ctx.db)
 
             // remove entity from unassigned
-            await ctx.db.planDefinitionUnassignedDigitalEntity.delete({
+            await ctx.db.unassignedDigitalEntity.delete({
               where: { id: newEntityUnassigned.id },
             })
           }
@@ -475,6 +542,9 @@ export const transformationRouter = createTRPCRouter({
         if (transformationInput && transformationInput.digitalEntity) {
           const planId =
             transformationInput.transformationDefinition.planDefinitionId
+          const transformationTemplateId =
+            transformationInput.transformationDefinition
+              .transformationTemplateId
           const digitalEntity = transformationInput.digitalEntity
           const numberOfEnityConnections =
             (digitalEntity.transformationDefinitionInputs.length || 0) +
@@ -486,7 +556,12 @@ export const transformationRouter = createTRPCRouter({
 
           // if the entity was connected only to this transformation, it becomes unassigned
           if (numberOfEnityConnections === 1) {
-            await createUnassignedEntity(digitalEntity, planId, ctx.db)
+            await createUnassignedEntity(
+              digitalEntity,
+              planId,
+              transformationTemplateId,
+              ctx.db,
+            )
 
             await ctx.db.transformationDefinitionDigitalEntity.delete({
               where: { id: digitalEntity.id },
@@ -529,6 +604,9 @@ export const transformationRouter = createTRPCRouter({
         if (transformationOutput && transformationOutput.digitalEntity) {
           const planId =
             transformationOutput.transformationDefinition.planDefinitionId
+          const transformationTemplateId =
+            transformationOutput.transformationDefinition
+              .transformationTemplateId
           const digitalEntity = transformationOutput.digitalEntity
           const numberOfEnityConnections =
             (digitalEntity.transformationDefinitionInputs.length || 0) +
@@ -540,7 +618,12 @@ export const transformationRouter = createTRPCRouter({
 
           // if the entity was connected only to this transformation, it becomes unassigned
           if (numberOfEnityConnections === 1) {
-            await createUnassignedEntity(digitalEntity, planId, ctx.db)
+            await createUnassignedEntity(
+              digitalEntity,
+              planId,
+              transformationTemplateId,
+              ctx.db,
+            )
 
             await ctx.db.transformationDefinitionDigitalEntity.delete({
               where: { id: digitalEntity.id },
@@ -594,6 +677,7 @@ export const transformationRouter = createTRPCRouter({
           transformationInput,
           transformation.id,
           transformation.planDefinitionId,
+          transformation.transformationTemplateId,
           ctx.db,
         )
       }
@@ -603,6 +687,7 @@ export const transformationRouter = createTRPCRouter({
           transformationOutput,
           transformation.id,
           transformation.planDefinitionId,
+          transformation.transformationTemplateId,
           ctx.db,
         )
       }
@@ -623,7 +708,8 @@ const deleteInputsEntities = async (
       | null
   },
   deletedTransformationId: string,
-  planId: string,
+  planId: string | null,
+  transformationTemplateId: string | null,
   db: PrismaClient,
 ) => {
   if (input.digitalEntity) {
@@ -644,7 +730,12 @@ const deleteInputsEntities = async (
       return
     }
 
-    await createUnassignedEntity(input.digitalEntity, planId, db)
+    await createUnassignedEntity(
+      input.digitalEntity,
+      planId,
+      transformationTemplateId,
+      db,
+    )
 
     await db.transformationDefinitionDigitalEntity.delete({
       where: { id: input.digitalEntity.id },
@@ -662,7 +753,8 @@ const deleteOutputsEntities = async (
       | null
   },
   deletedTransformationId: string,
-  planId: string,
+  planId: string | null,
+  transformationTemplateId: string | null,
   db: PrismaClient,
 ) => {
   if (output.digitalEntity) {
@@ -682,7 +774,12 @@ const deleteOutputsEntities = async (
       return
     }
 
-    await createUnassignedEntity(output.digitalEntity, planId, db)
+    await createUnassignedEntity(
+      output.digitalEntity,
+      planId,
+      transformationTemplateId,
+      db,
+    )
 
     await db.transformationDefinitionDigitalEntity.delete({
       where: { id: output.digitalEntity.id },
@@ -692,15 +789,17 @@ const deleteOutputsEntities = async (
 
 const createUnassignedEntity = async (
   digitalEntity: TransformationDefinitionDigitalEntity,
-  planId: string,
+  planId: string | null,
+  transformationTemplateId: string | null,
   db: PrismaClient,
 ) => {
-  await db.planDefinitionUnassignedDigitalEntity.create({
+  await db.unassignedDigitalEntity.create({
     data: {
       id: digitalEntity.id,
       type: digitalEntity.type,
       name: digitalEntity.name,
       planId: planId,
+      transformationTemplateId: transformationTemplateId,
       xCoordinate: digitalEntity.xCoordinate,
       yCoordinate: digitalEntity.yCoordinate,
       fileTypes: digitalEntity.fileTypes ?? undefined,
@@ -711,7 +810,7 @@ const createUnassignedEntity = async (
     where: { transformationDefinitionDigitalEntityId: digitalEntity.id },
     data: {
       transformationDefinitionDigitalEntityId: null,
-      planDefinitionUnassignedDigitalEntityId: digitalEntity.id,
+      unassignedDigitalEntityId: digitalEntity.id,
     },
   })
 }
@@ -732,10 +831,182 @@ const createAssignedEntity = async (
   })
 
   await db.digitalEntityFormField.updateMany({
-    where: { planDefinitionUnassignedDigitalEntityId: digitalEntity.id },
+    where: { unassignedDigitalEntityId: digitalEntity.id },
     data: {
-      planDefinitionUnassignedDigitalEntityId: null,
+      unassignedDigitalEntityId: null,
       transformationDefinitionDigitalEntityId: digitalEntity.id,
     },
   })
+}
+
+const addTransformationTemplateToPlan = async (
+  template: TransformationTemplate & {
+    transformationDefinitions: TransformationWithInputsAndOutputs[]
+  },
+  planId: string,
+  xCoordinate: number,
+  yCoordinate: number,
+  db: PrismaClient,
+): Promise<TransformationWithInputsAndOutputs[]> => {
+  const result: TransformationWithInputsAndOutputs[] = []
+  let xCoordinateDelta, yCoordinateDelta
+
+  for (const transformation of template.transformationDefinitions) {
+    const inputs = []
+    const outputs = []
+
+    if (!xCoordinateDelta) {
+      xCoordinateDelta = xCoordinate - transformation.xCoordinate
+    }
+    if (!yCoordinateDelta) {
+      yCoordinateDelta = yCoordinate - transformation.yCoordinate
+    }
+    const newTransformation = await db.transformationDefinition.create({
+      data: {
+        id: uuidv4(),
+        name: transformation.name,
+        xCoordinate: transformation.xCoordinate + xCoordinateDelta,
+        yCoordinate: transformation.yCoordinate + yCoordinateDelta,
+        planDefinitionId: planId,
+        externalId: '',
+      },
+    })
+
+    for (const task of transformation.transformationDefinitionTasks) {
+      const newTask = await db.taskDefinition.create({
+        data: {
+          id: uuidv4(),
+          title: task.title,
+          transformationDefinitionId: newTransformation.id,
+          description: '',
+          type: task.type,
+          createdAt: new Date(),
+        },
+      })
+
+      for (const taskOption of task.taskDefinitionOptions) {
+        await db.taskDefinitionOption.create({
+          data: {
+            taskDefinitionId: newTask.id,
+            title: taskOption.id,
+            createdAt: new Date(),
+          },
+        })
+      }
+    }
+
+    for (const input of transformation.transformationDefinitionInputs) {
+      if (
+        input.type === 'Digital' &&
+        input.transformationDefinitionDigitalEntityId &&
+        input.digitalEntity
+      ) {
+        const newEntity = await db.transformationDefinitionDigitalEntity.create(
+          {
+            data: {
+              id: uuidv4(),
+              type: input.digitalEntity?.type,
+              name: input.digitalEntity.name,
+              xCoordinate: input.digitalEntity.xCoordinate + xCoordinateDelta,
+              yCoordinate: input.digitalEntity.yCoordinate + yCoordinateDelta,
+              fileTypes: input.digitalEntity.fileTypes ?? undefined,
+              fileDescription: input.digitalEntity.fileDescription,
+            },
+          },
+        )
+
+        for (const formField of input.digitalEntity.digitalEntityFormFields) {
+          await db.digitalEntityFormField.create({
+            data: {
+              id: uuidv4(),
+              type: formField.type,
+              descriptionValue: formField.descriptionValue,
+              isMultipleSelect: formField.isMultipleSelect,
+              name: formField.name,
+              options: formField.options ?? undefined,
+              order: formField.order,
+              placeholder: formField.placeholder,
+              transformationDefinitionDigitalEntityId: newEntity.id,
+            },
+          })
+        }
+
+        const newInput = await db.transformationDefinitionInput.create({
+          data: {
+            type: 'Digital',
+            transformationDefinitionId: newTransformation.id,
+            transformationDefinitionDigitalEntityId: newEntity.id,
+          },
+        })
+
+        // TODO: handle production entity
+
+        inputs.push({
+          ...newInput,
+          digitalEntity: { ...newEntity, digitalEntityFormFields: [] },
+        })
+      }
+    }
+
+    for (const output of transformation.transformationDefinitionOutputs) {
+      if (
+        output.type === 'Digital' &&
+        output.transformationDefinitionDigitalEntityId &&
+        output.digitalEntity
+      ) {
+        const newEntity = await db.transformationDefinitionDigitalEntity.create(
+          {
+            data: {
+              id: uuidv4(),
+              type: output.digitalEntity?.type,
+              name: output.digitalEntity.name,
+              xCoordinate: output.digitalEntity.xCoordinate + xCoordinateDelta,
+              yCoordinate: output.digitalEntity.yCoordinate + yCoordinateDelta,
+              fileTypes: output.digitalEntity.fileTypes ?? undefined,
+              fileDescription: output.digitalEntity.fileDescription,
+            },
+          },
+        )
+
+        for (const formField of output.digitalEntity.digitalEntityFormFields) {
+          await db.digitalEntityFormField.create({
+            data: {
+              id: uuidv4(),
+              type: formField.type,
+              descriptionValue: formField.descriptionValue,
+              isMultipleSelect: formField.isMultipleSelect,
+              name: formField.name,
+              options: formField.options ?? undefined,
+              order: formField.order,
+              placeholder: formField.placeholder,
+              transformationDefinitionDigitalEntityId: newEntity.id,
+            },
+          })
+        }
+
+        const newOutput = await db.transformationDefinitionOutput.create({
+          data: {
+            type: 'Digital',
+            transformationDefinitionId: newTransformation.id,
+            transformationDefinitionDigitalEntityId: newEntity.id,
+          },
+        })
+
+        // TODO: handle production entity
+
+        outputs.push({
+          ...newOutput,
+          digitalEntity: { ...newEntity, digitalEntityFormFields: [] },
+        })
+      }
+    }
+    result.push({
+      ...newTransformation,
+      transformationDefinitionOutputs: outputs,
+      transformationDefinitionInputs: inputs,
+      transformationDefinitionTasks: [],
+    })
+  }
+
+  return result
 }

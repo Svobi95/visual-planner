@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  type PlanDefinitionUnassignedDigitalEntity,
+  type UnassignedDigitalEntity,
   type PlanDefinition,
 } from '@prisma/client'
 import {
@@ -27,11 +27,12 @@ import PlanCanvas from '../canvas/PlanCanvas'
 import { type TransformationWithInputsAndOutputs } from '~/types/types'
 import InvisibleInput from '../elements/InvisibleInput'
 import { downloadFile } from '~/utils/common-utils'
+import PlanLeftMenuContent from '../canvas/leftMenu/PlanLeftMenuContent'
 
 interface PlanDetailProps {
   plan: PlanDefinition & {
-    planDefinitionUnassignedDigitalEntities: PlanDefinitionUnassignedDigitalEntity[]
-    transformationDefintions: TransformationWithInputsAndOutputs[]
+    planDefinitionUnassignedDigitalEntities: UnassignedDigitalEntity[]
+    transformationDefinitions: TransformationWithInputsAndOutputs[]
   }
 }
 const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
@@ -129,8 +130,10 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
 
       <PlanCanvas
         planId={plan.id}
-        transformations={plan.transformationDefintions}
+        transformationTemplateId={null}
+        transformations={plan.transformationDefinitions}
         unasignedEntities={plan.planDefinitionUnassignedDigitalEntities}
+        leftMenuContent={<PlanLeftMenuContent />}
       />
       {isDeleteModalVisible && (
         <DeletePlanModal

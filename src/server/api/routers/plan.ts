@@ -14,7 +14,7 @@ import { createDownloadObjectFromPlan } from '~/utils/plan-utils'
 import {
   type DigitalEntityFormField,
   type PlanDefinition,
-  type PlanDefinitionUnassignedDigitalEntity,
+  type UnassignedDigitalEntity,
   type PrismaClient,
 } from '@prisma/client'
 import { type TransformationWithInputsAndOutputs } from '~/types/types'
@@ -27,7 +27,7 @@ export const planRouter = createTRPCRouter({
         where: { id: input.id },
         include: {
           planDefinitionUnassignedDigitalEntities: true,
-          transformationDefintions: {
+          transformationDefinitions: {
             include: {
               transformationDefinitionInputs: {
                 include: {
@@ -66,7 +66,7 @@ export const planRouter = createTRPCRouter({
         where: { id: input.id },
         include: {
           planDefinitionUnassignedDigitalEntities: true,
-          transformationDefintions: {
+          transformationDefinitions: {
             include: {
               transformationDefinitionInputs: {
                 include: {
@@ -130,7 +130,7 @@ export const planRouter = createTRPCRouter({
       const existingPlan = await ctx.db.planDefinition.findUnique({
         where: { id: input.planId },
         include: {
-          transformationDefintions: {
+          transformationDefinitions: {
             include: {
               transformationDefinitionInputs: {
                 include: {
@@ -188,12 +188,13 @@ export const planRouter = createTRPCRouter({
   addUnassignedEntity: publicProcedure
     .input(addUnassignedEntityToPlanSchema)
     .mutation(async ({ ctx, input }) => {
-      await ctx.db.planDefinitionUnassignedDigitalEntity.create({
+      await ctx.db.unassignedDigitalEntity.create({
         data: {
           id: input.entityId,
           type: input.entityType,
           name: input.entityName,
           planId: input.planId,
+          transformationTemplateId: input.transformationTemplateId,
           xCoordinate: input.entityXCoordinate,
           yCoordinate: input.entityYCoordinate,
           fileTypes: '',
@@ -207,19 +208,18 @@ export const planRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       if (input.entityType === 'file' || input.entityType === 'form') {
         const unassignedEntity =
-          await ctx.db.planDefinitionUnassignedDigitalEntity.findUnique({
+          await ctx.db.unassignedDigitalEntity.findUnique({
             where: { id: input.id },
           })
 
         if (unassignedEntity) {
-          const updatedEntity =
-            await ctx.db.planDefinitionUnassignedDigitalEntity.update({
-              where: { id: input.id },
-              data: {
-                xCoordinate: input.xCoordinate,
-                yCoordinate: input.yCoordinate,
-              },
-            })
+          const updatedEntity = await ctx.db.unassignedDigitalEntity.update({
+            where: { id: input.id },
+            data: {
+              xCoordinate: input.xCoordinate,
+              yCoordinate: input.yCoordinate,
+            },
+          })
 
           return updatedEntity
         }
@@ -258,10 +258,10 @@ export const planRouter = createTRPCRouter({
 
 const copyExistingPlan = async (
   existingPlan: PlanDefinition & {
-    planDefinitionUnassignedDigitalEntities: (PlanDefinitionUnassignedDigitalEntity & {
+    planDefinitionUnassignedDigitalEntities: (UnassignedDigitalEntity & {
       digitalEntityFormFields: DigitalEntityFormField[]
     })[]
-    transformationDefintions: TransformationWithInputsAndOutputs[]
+    transformationDefinitions: TransformationWithInputsAndOutputs[]
   },
   projectId: string,
   db: PrismaClient,
@@ -280,18 +280,17 @@ const copyExistingPlan = async (
 
   // Copy unassigned entites
   for (const unassignedEntity of existingPlan.planDefinitionUnassignedDigitalEntities) {
-    const newUnassignedEntity =
-      await db.planDefinitionUnassignedDigitalEntity.create({
-        data: {
-          type: unassignedEntity.type,
-          name: unassignedEntity.name,
-          planId: newPlan.id,
-          xCoordinate: unassignedEntity.xCoordinate,
-          yCoordinate: unassignedEntity.yCoordinate,
-          fileTypes: unassignedEntity.fileTypes ?? undefined,
-          fileDescription: unassignedEntity.fileDescription,
-        },
-      })
+    const newUnassignedEntity = await db.unassignedDigitalEntity.create({
+      data: {
+        type: unassignedEntity.type,
+        name: unassignedEntity.name,
+        planId: newPlan.id,
+        xCoordinate: unassignedEntity.xCoordinate,
+        yCoordinate: unassignedEntity.yCoordinate,
+        fileTypes: unassignedEntity.fileTypes ?? undefined,
+        fileDescription: unassignedEntity.fileDescription,
+      },
+    })
     addedEntitiesIds[unassignedEntity.id] = newUnassignedEntity.id
     for (const formField of unassignedEntity.digitalEntityFormFields) {
       await db.digitalEntityFormField.create({
@@ -303,13 +302,13 @@ const copyExistingPlan = async (
           options: formField.options ?? undefined,
           order: formField.order,
           placeholder: formField.placeholder,
-          planDefinitionUnassignedDigitalEntityId: newUnassignedEntity.id,
+          unassignedDigitalEntityId: newUnassignedEntity.id,
         },
       })
     }
   }
 
-  for (const transformationDefinition of existingPlan.transformationDefintions) {
+  for (const transformationDefinition of existingPlan.transformationDefinitions) {
     const newTranformation = await db.transformationDefinition.create({
       data: {
         name: transformationDefinition.name,

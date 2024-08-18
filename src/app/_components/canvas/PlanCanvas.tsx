@@ -1,10 +1,9 @@
 'use client'
-import { useState } from 'react'
+import React, { useState } from 'react'
 import LeftMenuWrapper from './leftMenu/LeftMenuWrapper'
-import PlanLeftMenuContent from './leftMenu/PlanLeftMenuContent'
 import RightMenuWrapper from './rightMenu/RightMenuWrapper'
 import Canvas from './Canvas'
-import { type PlanDefinitionUnassignedDigitalEntity } from '@prisma/client'
+import { type UnassignedDigitalEntity } from '@prisma/client'
 import {
   getAllEdgesFromTransformations,
   getAllNodesFromTransformations,
@@ -26,24 +25,31 @@ import {
   type NodeAddedData,
   type NodeMovedData,
   type RemovedConnectionData,
+  type NodeAddedTemplateData,
 } from '~/types/canvas-types'
 
 interface PlanCanvasProps {
-  planId: string
-  unasignedEntities: PlanDefinitionUnassignedDigitalEntity[]
+  planId: string | null
+  transformationTemplateId: string | null
+  unasignedEntities: UnassignedDigitalEntity[]
   transformations: TransformationWithInputsAndOutputs[]
+  leftMenuContent: React.ReactNode
 }
 
 const PlanCanvas: React.FC<PlanCanvasProps> = ({
   planId,
+  transformationTemplateId,
   unasignedEntities,
   transformations,
+  leftMenuContent,
 }) => {
   const [selectedNode, setSelectedNode] = useState<
     { id: string; type: NodeType } | undefined
   >(undefined)
 
   const createTransformationMutation = api.transformation.create.useMutation()
+  const createFromTemplateTransformationMutation =
+    api.transformation.createFromTemplate.useMutation()
   const createUnassignedEntityMutation =
     api.plan.addUnassignedEntity.useMutation()
 
@@ -69,6 +75,32 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
   const deleteEntityMutation = api.digital.delete.useMutation()
   const deleteTransformationMutation = api.transformation.delete.useMutation()
 
+  const onNodeTemplateAdded = async (
+    data: NodeAddedTemplateData,
+  ): Promise<
+    { transformations: TransformationWithInputsAndOutputs[] } | false
+  > => {
+    try {
+      if (!planId) {
+        throw 'No plan Id'
+      }
+
+      const result = await createFromTemplateTransformationMutation.mutateAsync(
+        {
+          planId: planId,
+          transformationTemplateId: data.transformationTemplateId,
+          xCoordinate: data.xCoordinate,
+          yCoordinate: data.yCoordinate,
+        },
+      )
+
+      return { transformations: result }
+    } catch {
+      toast('Something went wrong', { type: 'error' })
+      return false
+    }
+  }
+
   const onNodeAdded = async (data: NodeAddedData): Promise<boolean> => {
     if (data.type === 'transformation') {
       try {
@@ -76,6 +108,7 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
           id: data.id,
           name: data.name,
           planId: planId,
+          transformationTemplateId: transformationTemplateId,
           xCoordinate: data.xCoordinate,
           yCoordinate: data.yCoordinate,
         })
@@ -89,6 +122,7 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
       try {
         await createUnassignedEntityMutation.mutateAsync({
           planId: planId,
+          transformationTemplateId: transformationTemplateId,
           entityId: data.id,
           entityName: data.name,
           entityXCoordinate: data.xCoordinate,
@@ -324,9 +358,7 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
 
   return (
     <div className="flex max-h-[calc(100%-68px)] flex-1 border-t border-border-primary">
-      <LeftMenuWrapper>
-        <PlanLeftMenuContent />
-      </LeftMenuWrapper>
+      <LeftMenuWrapper>{leftMenuContent}</LeftMenuWrapper>
       <div className="flex-1">
         <Canvas
           defaultNodes={[
@@ -335,6 +367,7 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
           ]}
           defaultEdges={getAllEdgesFromTransformations(transformations)}
           onNodeAdded={onNodeAdded}
+          onNodeTemplateAdded={onNodeTemplateAdded}
           onNodeMoved={onNodeMoved}
           onNewConnection={onNewConnection}
           onConnectionChanged={onConnectionChanged}
@@ -349,6 +382,7 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
             <TransformationDetailRightMenu
               key={selectedNode.id}
               transformationId={selectedNode.id}
+              allowCreatingTemplate={planId !== null}
             />
           )}
           {selectedNode.type === 'form' && (

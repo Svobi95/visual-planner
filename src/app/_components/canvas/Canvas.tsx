@@ -20,6 +20,7 @@ import TransformationNode from './nodes/TransformationNode'
 import {
   type NodeType,
   type ReactFlowNode,
+  type TransformationWithInputsAndOutputs,
   nodeTypes,
 } from '../../../types/types'
 import { toast } from 'react-toastify'
@@ -32,12 +33,22 @@ import {
   type NodeAddedData,
   type NodeMovedData,
   type RemovedConnectionData,
+  type NodeAddedTemplateData,
 } from '~/types/canvas-types'
+import {
+  getAllEdgesFromTransformations,
+  getAllNodesFromTransformations,
+} from '../../../utils/canvas-utils'
 
 interface CanvasProps {
   defaultNodes: Node[]
   defaultEdges: Edge[]
   onNodeAdded: (data: NodeAddedData) => Promise<boolean>
+  onNodeTemplateAdded: (
+    data: NodeAddedTemplateData,
+  ) => Promise<
+    { transformations: TransformationWithInputsAndOutputs[] } | false
+  >
   onNodeMoved: (data: NodeMovedData) => Promise<boolean>
   onNewConnection: (data: NewConnectionData) => Promise<boolean>
   onConnectionChanged: (data: ChangedConnectionData) => Promise<boolean>
@@ -63,6 +74,7 @@ const Canvas: React.FC<CanvasProps> = ({
   defaultNodes,
   defaultEdges,
   onNodeAdded,
+  onNodeTemplateAdded,
   onNodeMoved,
   onNewConnection,
   onConnectionChanged,
@@ -133,6 +145,9 @@ const Canvas: React.FC<CanvasProps> = ({
 
       const type = event.dataTransfer.getData('nodeType') as NodeType
       const name = event.dataTransfer.getData('name')
+      const transformationTemplateId = event.dataTransfer.getData(
+        'transformationTemplateId',
+      )
 
       // check if the dropped element is valid
       if (typeof type === 'undefined' || !type || !nodeTypes.includes(type)) {
@@ -146,28 +161,51 @@ const Canvas: React.FC<CanvasProps> = ({
         x: event.clientX,
         y: event.clientY,
       })
-      const newNode: ReactFlowNode = {
-        id: uuidv4(),
-        type,
-        position,
-        data: {
-          name: name,
-        },
-      }
 
-      setNodes((nds) => nds.concat(newNode))
+      if (transformationTemplateId) {
+        const result = await onNodeTemplateAdded({
+          xCoordinate: position.x,
+          yCoordinate: position.y,
+          transformationTemplateId: transformationTemplateId,
+        })
 
-      const result = await onNodeAdded({
-        id: newNode.id,
-        name,
-        type,
-        xCoordinate: position.x,
-        yCoordinate: position.y,
-      })
+        // If server doesn't return error, set nodes from template
+        if (result) {
+          setNodes((nds) =>
+            nds.concat([
+              ...getAllNodesFromTransformations(result.transformations),
+            ]),
+          )
+          setEdges((edgs) =>
+            edgs.concat([
+              ...getAllEdgesFromTransformations(result.transformations),
+            ]),
+          )
+        }
+      } else {
+        const newNode: ReactFlowNode = {
+          id: uuidv4(),
+          type,
+          position,
+          data: {
+            name: name,
+          },
+        }
 
-      // If server returns error, revert changes
-      if (!result) {
-        setNodes((nds) => nds.filter((node) => node.id !== newNode.id))
+        setNodes((nds) => nds.concat(newNode))
+
+        const result = await onNodeAdded({
+          id: newNode.id,
+          name,
+          type,
+          xCoordinate: position.x,
+          yCoordinate: position.y,
+        })
+
+        // If server returns error, revert changes
+        if (!result) {
+          setNodes((nds) => nds.filter((node) => node.id !== newNode.id))
+        }
       }
     },
     [reactFlowInstance],
