@@ -34,13 +34,13 @@ const PlanLeftMenuContent: React.FC = ({}) => {
   const [selectedTab, setSelectedTab] = useState<SelectedTab>('transformations')
 
   return (
-    <div className="px-4 pt-4">
+    <div className="px-4 pt-3">
       <TransformationsCard
         name="New transformation"
         inputsCount={0}
         outputCount={0}
       />
-      <div className="mt-4 flex items-center justify-center gap-4">
+      <div className="mt-3 flex items-center justify-center gap-4">
         {TABS.map((tab) => (
           <div
             key={tab.name}
@@ -57,7 +57,7 @@ const PlanLeftMenuContent: React.FC = ({}) => {
           </div>
         ))}
       </div>
-      <div className="mt-4">
+      <div className="mt-3">
         {selectedTab === 'transformations' && <TransformationsTab />}
         {selectedTab === 'documents' && <DocumentsTab />}
         {selectedTab === 'products' && <ProductsTab />}

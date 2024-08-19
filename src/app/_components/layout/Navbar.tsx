@@ -92,7 +92,7 @@ const Navbar = () => {
   return (
     <>
       <div className="mx-auto bg-background-secondary-default px-4 ring-1 ring-white/5 sm:px-6 lg:px-8">
-        <div className="flex h-14 items-center justify-between">
+        <div className="flex h-12 items-center justify-between">
           <Link href="/" className="flex h-6 flex-shrink-0 items-center">
             <div className="relative h-6 w-6">
               <Logo />

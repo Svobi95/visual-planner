@@ -86,7 +86,7 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-row justify-between px-6 py-4">
+      <div className="flex flex-row justify-between px-6 py-2">
         <div className="flex items-center gap-4">
           <Icon size="md">
             <ArrowLeftIcon
@@ -102,7 +102,7 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
         </div>
 
         <div className="flex items-center gap-6">
-          <Text className="font-normal text-content-secondary">
+          <Text className="font-normal text-sm text-content-secondary">
             Last edited {plan.lastEditedAt.toLocaleString()}
           </Text>
           <Dropdown>

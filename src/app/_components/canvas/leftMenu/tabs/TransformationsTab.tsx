@@ -10,7 +10,7 @@ const TransformationsTab: React.FC = ({}) => {
   return (
     <div className="flex flex-col gap-4">
       <Text className="font-medium">Transformation templates</Text>
-      <div className="mt-3 flex flex-col gap-4">
+      <div className=" flex flex-col gap-4">
         {templates.data?.data.map((template) => {
           return (
             <TransformationsCard
