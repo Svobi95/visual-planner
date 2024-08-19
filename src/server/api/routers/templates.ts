@@ -219,6 +219,14 @@ const createTemplateFromTransformation = async (
         })
       }
 
+      await db.transformationDefinitionInput.create({
+        data: {
+          type: 'Digital',
+          transformationDefinitionId: newTransformation.id,
+          transformationDefinitionDigitalEntityId: newEntity.id,
+        },
+      })
+
       // TODO: handle production entity
     }
   }
@@ -260,6 +268,14 @@ const createTemplateFromTransformation = async (
           },
         })
       }
+
+      await db.transformationDefinitionOutput.create({
+        data: {
+          type: 'Digital',
+          transformationDefinitionId: newTransformation.id,
+          transformationDefinitionDigitalEntityId: newEntity.id,
+        },
+      })
 
       // TODO: handle production entity
     }

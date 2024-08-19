@@ -38,7 +38,7 @@ const TransformationsCard: React.FC<TransformationsCardProps> = ({
           <Icon size="md">
             <ArrowPathRoundedSquareIcon />
           </Icon>
-          <Text className="text-sm">{name}</Text>
+          <Text className="truncate text-sm">{name}</Text>
         </div>
 
         <Text className="mt-4 text-xs">{`${inputsCount} Inputs / ${outputCount} Outputs`}</Text>

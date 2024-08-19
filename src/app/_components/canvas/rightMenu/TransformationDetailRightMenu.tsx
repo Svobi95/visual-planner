@@ -65,6 +65,9 @@ const TransformationDetailRightMenu: React.FC<
   const createFromExistingMutation =
     api.template.createFromExisting.useMutation({
       onSuccess: async () => {
+        void apiUtils.template.getAllTransformationTemplates.invalidate()
+        router.refresh()
+
         toast(
           `Template successfully saved as '${transformation?.name} - Template'`,
           {
@@ -132,7 +135,7 @@ const TransformationDetailRightMenu: React.FC<
 
                       <DropdownMenu anchor="bottom start" className={'z-[1]'}>
                         <DropdownItem onClick={() => handleCreateTemplate()}>
-                          <span className="ml-2">Template</span>
+                          <span className="ml-2">Save template</span>
                         </DropdownItem>
                       </DropdownMenu>
                     </Dropdown>

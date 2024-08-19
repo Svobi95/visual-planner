@@ -436,6 +436,7 @@ const Canvas: React.FC<CanvasProps> = ({
   return (
     <div className="h-full w-full" ref={reactFlowWrapper}>
       <ReactFlow
+        fitView
         nodeTypes={customNodes}
         nodes={nodes}
         edges={edges}

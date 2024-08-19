@@ -79,7 +79,6 @@ const TemplatesTable: React.FC<TemplatesTableProps> = ({
         <TableHead>
           <TableRow>
             <TableHeader>Template name</TableHeader>
-            <TableHeader>Note</TableHeader>
             <TableHeader className="relative w-0">
               <span className="sr-only">Actions</span>
             </TableHeader>
