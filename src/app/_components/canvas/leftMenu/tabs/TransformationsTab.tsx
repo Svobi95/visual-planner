@@ -17,8 +17,6 @@ const TransformationsTab: React.FC = ({}) => {
               key={template.id}
               id={template.id}
               name={template.name}
-              inputsCount={0}
-              outputCount={0}
             />
           )
         })}

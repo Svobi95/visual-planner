@@ -7,14 +7,10 @@ import { type DragEvent } from 'react'
 interface TransformationsCardProps {
   id?: string
   name: string
-  inputsCount: number
-  outputCount: number
 }
 const TransformationsCard: React.FC<TransformationsCardProps> = ({
   id,
   name,
-  inputsCount,
-  outputCount,
 }) => {
   const onDragStart = (event: DragEvent) => {
     if (id) {
@@ -28,7 +24,7 @@ const TransformationsCard: React.FC<TransformationsCardProps> = ({
   }
 
   return (
-    <MenuCardWrapper dashedBorder size="default">
+    <MenuCardWrapper dashedBorder size="small">
       <div
         className="h-full w-full"
         onDragStart={(event) => onDragStart(event)}
@@ -40,8 +36,6 @@ const TransformationsCard: React.FC<TransformationsCardProps> = ({
           </Icon>
           <Text className="truncate text-sm">{name}</Text>
         </div>
-
-        <Text className="mt-4 text-xs">{`${inputsCount} Inputs / ${outputCount} Outputs`}</Text>
       </div>
     </MenuCardWrapper>
   )

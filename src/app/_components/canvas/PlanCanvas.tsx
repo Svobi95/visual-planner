@@ -357,7 +357,7 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
   }
 
   return (
-    <div className="flex max-h-[calc(100%-68px)] flex-1 border-t border-border-primary">
+    <div className="flex max-h-[calc(100%-52px)] flex-1 border-t border-border-primary">
       <LeftMenuWrapper>{leftMenuContent}</LeftMenuWrapper>
       <div className="flex-1">
         <Canvas

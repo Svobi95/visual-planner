@@ -243,10 +243,10 @@ const createTemplateFromTransformation = async (
           type: output.digitalEntity?.type,
           name: output.digitalEntity.name,
           xCoordinate:
-            output.digitalEntity.xCoordinate +
+            output.digitalEntity.xCoordinate -
             transformationDefinition.xCoordinate,
           yCoordinate:
-            output.digitalEntity.yCoordinate +
+            output.digitalEntity.yCoordinate -
             transformationDefinition.yCoordinate,
           fileTypes: output.digitalEntity.fileTypes ?? undefined,
           fileDescription: output.digitalEntity.fileDescription,
