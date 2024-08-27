@@ -26,6 +26,7 @@ import {
   type NodeMovedData,
   type RemovedConnectionData,
   type NodeAddedTemplateData,
+  type CopyNodeData,
 } from '~/types/canvas-types'
 
 interface PlanCanvasProps {
@@ -80,6 +81,9 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
   const removeOutputMutation = api.transformation.removeOuput.useMutation()
   const removeTransformationConnectionMutation =
     api.transformation.removeTransformationConnection.useMutation()
+
+  const copyEntityMutation = api.digital.copy.useMutation()
+  const copyTransformationMutation = api.transformation.copy.useMutation()
 
   const deleteEntityMutation = api.digital.delete.useMutation()
   const deleteTransformationMutation = api.transformation.delete.useMutation()
@@ -433,6 +437,39 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
     }
   }
 
+  const onCopyNode = async (data: CopyNodeData) => {
+    if (data.newNode.type === 'transformation') {
+      try {
+        await copyTransformationMutation.mutateAsync({
+          copiedId: data.copiedNodeId,
+          newId: data.newNode.id,
+          xCoordinate: data.newNode.xCoordinate,
+          yCoordinate: data.newNode.yCoordinate,
+        })
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    } else {
+      try {
+        await copyEntityMutation.mutateAsync({
+          copiedId: data.copiedNodeId,
+          newId: data.newNode.id,
+          planId: planId,
+          transformationTemplateId: transformationTemplateId,
+          xCoordinate: data.newNode.xCoordinate,
+          yCoordinate: data.newNode.yCoordinate,
+        })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    }
+  }
+
   return (
     <div className="flex max-h-[calc(100%-52px)] flex-1 border-t border-border-primary">
       <LeftMenuWrapper>{leftMenuContent}</LeftMenuWrapper>
@@ -451,6 +488,7 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
           onConnectionRemoved={onConnectionRemoved}
           onNodeSelectionChange={onNodeSelectionChange}
           onDeleteNode={onDeleteNode}
+          onCopyNode={onCopyNode}
         />
       </div>
       {selectedNode && (

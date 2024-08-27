@@ -14,6 +14,15 @@ export const updateNameDigitalSchema = z.object({
   name: z.string(),
 })
 
+export const copyDigitalSchema = z.object({
+  copiedId: z.string(),
+  newId: z.string(),
+  transformationTemplateId: z.string().nullable(),
+  planId: z.string().nullable(),
+  xCoordinate: z.number(),
+  yCoordinate: z.number(),
+})
+
 export const updateFileDescriptionDigitalSchema = z.object({
   id: z.string(),
   description: z.string(),

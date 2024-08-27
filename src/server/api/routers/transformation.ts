@@ -4,6 +4,7 @@ import {
   changeConnectedTransformationInputTransformationSchema,
   changeConnectedTransformationOutputTransformationSchema,
   connectTransformationsTransformationSchema,
+  copyTransformationSchema,
   createFromTemplateTransformationSchema,
   createTransformationSchema,
   deleteTransformationSchema,
@@ -80,6 +81,83 @@ export const transformationRouter = createTRPCRouter({
 
       return newTransformation
     }),
+  copy: publicProcedure
+    .input(copyTransformationSchema)
+    .mutation(async ({ ctx, input }) => {
+      const copiedTransformation =
+        await ctx.db.transformationDefinition.findUnique({
+          where: { id: input.copiedId },
+          include: {
+            digitalEntityFormFields: true,
+            transformationDefinitionTasks: {
+              include: {
+                taskDefinitionOptions: true,
+              },
+            },
+          },
+        })
+
+      if (!copiedTransformation) {
+        throw new TRPCError({ code: 'NOT_FOUND' })
+      }
+
+      const newTransformation = await ctx.db.transformationDefinition.create({
+        data: {
+          id: input.newId,
+          name: `${copiedTransformation.name} - copy`,
+          xCoordinate: input.xCoordinate,
+          yCoordinate: input.yCoordinate,
+          planDefinitionId: copiedTransformation.planDefinitionId,
+          transformationTemplateId:
+            copiedTransformation.transformationTemplateId,
+          externalId: '',
+          note: copiedTransformation.note,
+          stationId: copiedTransformation.stationId,
+        },
+      })
+
+      for (const formField of copiedTransformation.digitalEntityFormFields) {
+        await ctx.db.digitalEntityFormField.create({
+          data: {
+            id: uuidv4(),
+            type: formField.type,
+            descriptionValue: formField.descriptionValue,
+            isMultipleSelect: formField.isMultipleSelect,
+            name: formField.name,
+            options: formField.options ?? undefined,
+            order: formField.order,
+            placeholder: formField.placeholder,
+            transformationDefinitionId: newTransformation.id,
+          },
+        })
+      }
+
+      for (const task of copiedTransformation.transformationDefinitionTasks) {
+        const newTask = await ctx.db.taskDefinition.create({
+          data: {
+            id: uuidv4(),
+            title: task.title,
+            transformationDefinitionId: newTransformation.id,
+            description: task.description,
+            type: task.type,
+            createdAt: new Date(),
+          },
+        })
+
+        for (const taskOption of task.taskDefinitionOptions) {
+          await ctx.db.taskDefinitionOption.create({
+            data: {
+              taskDefinitionId: newTask.id,
+              title: taskOption.title,
+              createdAt: new Date(),
+            },
+          })
+        }
+      }
+
+      return newTransformation
+    }),
+
   createFromTemplate: publicProcedure
     .input(createFromTemplateTransformationSchema)
     .mutation(async ({ ctx, input }) => {

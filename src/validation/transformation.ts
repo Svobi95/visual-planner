@@ -21,6 +21,13 @@ export const createTransformationSchema = z.object({
   yCoordinate: z.number(),
 })
 
+export const copyTransformationSchema = z.object({
+  copiedId: z.string(),
+  newId: z.string(),
+  xCoordinate: z.number(),
+  yCoordinate: z.number(),
+})
+
 export const createFromTemplateTransformationSchema = z.object({
   planId: z.string(),
   transformationTemplateId: z.string(),

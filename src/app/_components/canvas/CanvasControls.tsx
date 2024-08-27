@@ -5,6 +5,7 @@ import {
   MinusIcon,
   PlusIcon,
   TrashIcon,
+  DocumentDuplicateIcon,
 } from '@heroicons/react/16/solid'
 import { Icon } from '../elements/Icon'
 import { Controls, type Edge, useReactFlow } from 'reactflow'
@@ -15,6 +16,7 @@ interface CanvasControlsProps {
   toggleLocked: () => void
   selectedNode: SimpleNode | undefined
   onDeleteNode: (node: SimpleNode) => void
+  onCopyNode: (node: SimpleNode) => void
   selectedEdge: Edge | undefined
   onDeleteEdge: (edge: Edge) => void
 }
@@ -49,6 +51,7 @@ const CanvasControls: React.FC<CanvasControlsProps> = ({
   onDeleteNode,
   selectedEdge,
   onDeleteEdge,
+  onCopyNode,
 }) => {
   const { zoomOut, zoomIn, fitView } = useReactFlow()
   const onControlButtonClick = (controlType: ControlType) => {
@@ -96,6 +99,18 @@ const CanvasControls: React.FC<CanvasControlsProps> = ({
       {(!!selectedNode || !!selectedEdge) && (
         <>
           <div className="inline-block h-[32px] w-[1px] self-stretch rounded-sm bg-border-primary"></div>
+          {selectedNode ? (
+            <div
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded hover:bg-background-secondary-default"
+              onClick={() => {
+                onCopyNode(selectedNode)
+              }}
+            >
+              <Icon size="md">
+                <DocumentDuplicateIcon />
+              </Icon>
+            </div>
+          ) : null}
           <div
             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded hover:bg-background-secondary-default"
             onClick={() => {

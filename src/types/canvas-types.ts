@@ -46,3 +46,11 @@ export interface RemovedConnectionData {
   source: SimpleNode
   target: SimpleNode
 }
+
+export interface CopyNodeData {
+  copiedNodeId: string
+  newNode: SimpleNode & {
+    xCoordinate: number
+    yCoordinate: number
+  }
+}
