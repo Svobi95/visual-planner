@@ -43,6 +43,16 @@ export const digitalsRouter = createTRPCRouter({
       if (assigned) {
         return assigned
       }
+      const transformation = await ctx.db.transformationDefinition.findUnique({
+        where: { id: input.id },
+        include: {
+          digitalEntityFormFields: true,
+        },
+      })
+
+      if (transformation) {
+        return transformation
+      }
 
       throw new TRPCError({ code: 'NOT_FOUND' })
     }),
@@ -235,6 +245,25 @@ export const digitalsRouter = createTRPCRouter({
             order: assigned.digitalEntityFormFields.length,
           },
         })
+        return
+      }
+
+      const transformation = await ctx.db.transformationDefinition.findUnique({
+        where: { id: input.id },
+        include: {
+          digitalEntityFormFields: true,
+        },
+      })
+
+      if (transformation) {
+        await ctx.db.digitalEntityFormField.create({
+          data: {
+            name: '',
+            type: input.type,
+            transformationDefinitionId: transformation.id,
+            order: transformation.digitalEntityFormFields.length,
+          },
+        })
 
         return
       }
@@ -349,6 +378,25 @@ export const digitalsRouter = createTRPCRouter({
         return assigned
       }
 
+      const transformation = await ctx.db.transformationDefinition.findUnique({
+        where: { id: input.formId },
+        include: {
+          digitalEntityFormFields: true,
+        },
+      })
+
+      if (transformation) {
+        await moveFormField(
+          input.movedFieldId,
+          input.moveBelowFieldId,
+          transformation.digitalEntityFormFields,
+          true,
+          ctx.db,
+        )
+
+        return transformation
+      }
+
       throw new TRPCError({ code: 'NOT_FOUND' })
     }),
 
@@ -392,6 +440,25 @@ export const digitalsRouter = createTRPCRouter({
         )
 
         return assigned
+      }
+
+      const transformation = await ctx.db.transformationDefinition.findUnique({
+        where: { id: input.formId },
+        include: {
+          digitalEntityFormFields: true,
+        },
+      })
+
+      if (transformation) {
+        await moveFormField(
+          input.movedFieldId,
+          input.moveAboveFieldId,
+          transformation.digitalEntityFormFields,
+          false,
+          ctx.db,
+        )
+
+        return transformation
       }
 
       throw new TRPCError({ code: 'NOT_FOUND' })
@@ -456,6 +523,43 @@ export const digitalsRouter = createTRPCRouter({
 
         const formFieldsWithHigherOrder =
           assigned.digitalEntityFormFields.filter(
+            (formField) => formField.order > deletedFormField.order,
+          )
+
+        formFieldsWithHigherOrder.forEach(async (formField) => {
+          await ctx.db.digitalEntityFormField.update({
+            where: { id: formField.id },
+            data: {
+              order: formField.order - 1,
+            },
+          })
+        })
+
+        await ctx.db.digitalEntityFormField.delete({
+          where: { id: deletedFormField.id },
+        })
+
+        return 'Success'
+      }
+
+      const transformation = await ctx.db.transformationDefinition.findUnique({
+        where: { id: input.formId },
+        include: {
+          digitalEntityFormFields: true,
+        },
+      })
+
+      if (transformation) {
+        const deletedFormField = transformation.digitalEntityFormFields.find(
+          (formField) => formField.id === input.id,
+        )
+
+        if (!deletedFormField) {
+          throw new TRPCError({ code: 'NOT_FOUND' })
+        }
+
+        const formFieldsWithHigherOrder =
+          transformation.digitalEntityFormFields.filter(
             (formField) => formField.order > deletedFormField.order,
           )
 

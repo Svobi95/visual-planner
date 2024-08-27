@@ -66,7 +66,7 @@ const TemplateDetail: React.FC<TemplateDetailProps> = ({ template }) => {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-row justify-between px-6 py-4">
+      <div className="flex flex-row justify-between px-6 py-2">
         <div className="flex items-center gap-4">
           <Icon size="md">
             <ArrowLeftIcon

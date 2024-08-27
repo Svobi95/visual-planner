@@ -49,6 +49,30 @@ export const updateCoordinatesTransformationSchema = z.object({
   yCoordinate: z.number(),
 })
 
+export const connectTransformationsTransformationSchema = z.object({
+  inputTransformationId: z.string(),
+  outputTransformationId: z.string(),
+})
+
+export const changeConnectedTransformationOutputTransformationSchema = z.object(
+  {
+    inputTransformationId: z.string(),
+    oldOutputTransformationId: z.string(),
+    newOutputTransformationId: z.string(),
+  },
+)
+
+export const changeConnectedTransformationInputTransformationSchema = z.object({
+  outputTransformationId: z.string(),
+  oldInputTransformationId: z.string(),
+  newInputTransformationId: z.string(),
+})
+
+export const removeTransformationConnectionTransformationSchema = z.object({
+  inputTransformationId: z.string(),
+  outputTransformationId: z.string(),
+})
+
 export const addInputToTransformationSchema = z.object({
   transformationId: z.string(),
   inputEntityId: z.string(),

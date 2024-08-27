@@ -125,10 +125,9 @@ const Canvas: React.FC<CanvasProps> = ({
   })
 
   const isValidConnection = (sourceNode: Node, targetNode: Node) => {
-    return !(
-      sourceNode.type === targetNode.type ||
-      (sourceNode.type !== 'transformation' &&
-        targetNode.type !== 'transformation')
+    return (
+      sourceNode.type === 'transformation' ||
+      targetNode.type === 'transformation'
     )
   }
 

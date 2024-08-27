@@ -102,7 +102,7 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
         </div>
 
         <div className="flex items-center gap-6">
-          <Text className="font-normal text-sm text-content-secondary">
+          <Text className="text-sm font-normal text-content-secondary">
             Last edited {plan.lastEditedAt.toLocaleString()}
           </Text>
           <Dropdown>

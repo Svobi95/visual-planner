@@ -123,12 +123,15 @@ model TransformationDefinition {
     xCoordinate              Float   @default(0)
     yCoordinate              Float   @default(0)
 
-    planDefinition                  PlanDefinition?                  @relation(fields: [planDefinitionId], references: [id], onDelete: Cascade)
-    transformationTemplate          TransformationTemplate?          @relation(fields: [transformationTemplateId], references: [id])
-    transformationDefinitionInputs  TransformationDefinitionInput[]
-    transformationDefinitionOutputs TransformationDefinitionOutput[]
-    station                         Station?                         @relation(fields: [stationId], references: [id], onDelete: SetNull)
-    transformationDefinitionTasks   TaskDefinition[]
+    planDefinition                             PlanDefinition?                  @relation(fields: [planDefinitionId], references: [id], onDelete: Cascade)
+    transformationTemplate                     TransformationTemplate?          @relation(fields: [transformationTemplateId], references: [id])
+    transformationDefinitionInputs             TransformationDefinitionInput[]  @relation(name: "transformationDefinitionInput")
+    transformationDefinitionConnectedToInputs  TransformationDefinitionInput[]  @relation(name: "connectedTransformationDefinitionInputs")
+    transformationDefinitionOutputs            TransformationDefinitionOutput[] @relation(name: "transformationDefinitionOutput")
+    transformationDefinitionConnectedToOutputs TransformationDefinitionOutput[] @relation(name: "connectedTransformationDefinitionOutputs")
+    station                                    Station?                         @relation(fields: [stationId], references: [id], onDelete: SetNull)
+    transformationDefinitionTasks              TaskDefinition[]
+    digitalEntityFormFields                    DigitalEntityFormField[]
 }
 
 model TransformationDefinitionInput {
@@ -137,8 +140,10 @@ model TransformationDefinitionInput {
     type                                       InputOutputType
     transformationDefinitionProductionEntityId String?
     transformationDefinitionDigitalEntityId    String?
+    connectedTransformationDefinitionId        String?
 
-    transformationDefinition                   TransformationDefinition                  @relation(fields: [transformationDefinitionId], references: [id], onDelete: Cascade)
+    transformationDefinition                   TransformationDefinition                  @relation(fields: [transformationDefinitionId], references: [id], onDelete: Cascade, name: "transformationDefinitionInput")
+    connectedTransformationDefinition          TransformationDefinition?                 @relation(fields: [connectedTransformationDefinitionId], references: [id], onDelete: Cascade, name: "connectedTransformationDefinitionInputs")
     digitalEntity                              TransformationDefinitionDigitalEntity?    @relation(fields: [transformationDefinitionDigitalEntityId], references: [id])
     transformationDefinitionProductionEntities TransformationDefinitionProductionEntity? @relation(fields: [transformationDefinitionProductionEntityId], references: [id])
 }
@@ -149,8 +154,10 @@ model TransformationDefinitionOutput {
     type                                       InputOutputType
     transformationDefinitionProductionEntityId String?
     transformationDefinitionDigitalEntityId    String?
+    connectedTransformationDefinitionId        String?
 
-    transformationDefinition                   TransformationDefinition                  @relation(fields: [transformationDefinitionId], references: [id], onDelete: Cascade)
+    transformationDefinition                   TransformationDefinition                  @relation(fields: [transformationDefinitionId], references: [id], onDelete: Cascade, name: "transformationDefinitionOutput")
+    connectedTransformationDefinition          TransformationDefinition?                 @relation(fields: [connectedTransformationDefinitionId], references: [id], onDelete: Cascade, name: "connectedTransformationDefinitionOutputs")
     digitalEntity                              TransformationDefinitionDigitalEntity?    @relation(fields: [transformationDefinitionDigitalEntityId], references: [id])
     transformationDefinitionProductionEntities TransformationDefinitionProductionEntity? @relation(fields: [transformationDefinitionProductionEntityId], references: [id])
 }
@@ -182,9 +189,11 @@ model DigitalEntityFormField {
     transformationDefinitionDigitalEntityId         String?
     transformationTemplateUnassignedDigitalEntityId String?
     transformationTemplateDigitalEntityId           String?
+    transformationDefinitionId                      String?
 
     transformationDefinitionDigitalEntity TransformationDefinitionDigitalEntity? @relation(fields: [transformationDefinitionDigitalEntityId], references: [id])
     unassignedDigitalEntity               UnassignedDigitalEntity?               @relation(fields: [unassignedDigitalEntityId], references: [id])
+    transformationDefinition              TransformationDefinition?              @relation(fields: [transformationDefinitionId], references: [id])
 }
 
 model TransformationDefinitionProductionEntity {
@@ -578,6 +587,7 @@ enum DigitalEntityType {
 enum InputOutputType {
     Digital
     Production
+    TransformationConnection
 }
 
 enum TaskType {

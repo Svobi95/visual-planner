@@ -25,13 +25,9 @@ const TransformationTemplateLeftMenuContent: React.FC = ({}) => {
   const [selectedTab, setSelectedTab] = useState<SelectedTab>('documents')
 
   return (
-    <div className="px-4 pt-4">
-      <TransformationsCard
-        name="New transformation"
-        inputsCount={0}
-        outputCount={0}
-      />
-      <div className="mt-4 flex items-center justify-start gap-4 px-4">
+    <div className="px-4 py-3">
+      <TransformationsCard name="New transformation" />
+      <div className="mt-3 flex items-center justify-start gap-4 px-4">
         {TABS.map((tab) => (
           <div
             key={tab.name}
@@ -48,7 +44,7 @@ const TransformationTemplateLeftMenuContent: React.FC = ({}) => {
           </div>
         ))}
       </div>
-      <div className="mt-4">
+      <div className="mt-3 grow overflow-y-auto overflow-x-visible">
         {selectedTab === 'documents' && <DocumentsTab />}
         {selectedTab === 'products' && <ProductsTab />}
       </div>

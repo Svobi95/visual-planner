@@ -1,6 +1,9 @@
 import {
   addInputToTransformationSchema,
   addOutputToTransformationSchema,
+  changeConnectedTransformationInputTransformationSchema,
+  changeConnectedTransformationOutputTransformationSchema,
+  connectTransformationsTransformationSchema,
   createFromTemplateTransformationSchema,
   createTransformationSchema,
   deleteTransformationSchema,
@@ -8,6 +11,7 @@ import {
   getSingleTransformationSchema,
   removeInputFromTransformationSchema,
   removeOutputFromTransformationSchema,
+  removeTransformationConnectionTransformationSchema,
   updateCoordinatesTransformationSchema,
   updateEntityToNewInputTransformationSchema,
   updateEntityToNewOutputTransformationSchema,
@@ -24,6 +28,7 @@ import {
   type TransformationDefinitionDigitalEntity,
   type TransformationDefinitionInput,
   type TransformationDefinitionOutput,
+  type TransformationDefinition,
 } from '@prisma/client'
 import { type TransformationWithInputsAndOutputs } from '../../../types/types'
 import { v4 as uuidv4 } from 'uuid'
@@ -106,6 +111,7 @@ export const transformationRouter = createTRPCRouter({
                   taskDefinitionOptions: true,
                 },
               },
+              digitalEntityFormFields: true,
             },
           },
         },
@@ -173,6 +179,172 @@ export const transformationRouter = createTRPCRouter({
         })
 
       return updatedTransformation
+    }),
+
+  connectTransformations: publicProcedure
+    .input(connectTransformationsTransformationSchema)
+    .mutation(async ({ ctx, input }) => {
+      const inputTransformation =
+        await ctx.db.transformationDefinition.findUnique({
+          where: { id: input.inputTransformationId },
+        })
+      const outputTransformation =
+        await ctx.db.transformationDefinition.findUnique({
+          where: { id: input.outputTransformationId },
+        })
+
+      if (!inputTransformation || !outputTransformation) {
+        throw new TRPCError({ code: 'NOT_FOUND' })
+      }
+
+      // create input for input transformation
+      await ctx.db.transformationDefinitionInput.create({
+        data: {
+          type: 'TransformationConnection',
+          transformationDefinitionId: input.inputTransformationId,
+          connectedTransformationDefinitionId: input.outputTransformationId,
+        },
+      })
+
+      // create output for output trnasformation
+      await ctx.db.transformationDefinitionOutput.create({
+        data: {
+          type: 'TransformationConnection',
+          transformationDefinitionId: input.outputTransformationId,
+          connectedTransformationDefinitionId: input.inputTransformationId,
+        },
+      })
+
+      return
+    }),
+
+  changeConnectedTransformationOutput: publicProcedure
+    .input(changeConnectedTransformationOutputTransformationSchema)
+    .mutation(async ({ ctx, input }) => {
+      const outputTransformation =
+        await ctx.db.transformationDefinitionOutput.findFirst({
+          where: {
+            transformationDefinitionId: input.inputTransformationId,
+            connectedTransformationDefinitionId:
+              input.oldOutputTransformationId,
+          },
+        })
+
+      const inputTransformation =
+        await ctx.db.transformationDefinitionInput.findFirst({
+          where: {
+            transformationDefinitionId: input.oldOutputTransformationId,
+            connectedTransformationDefinitionId: input.inputTransformationId,
+          },
+        })
+
+      if (!inputTransformation || !outputTransformation) {
+        throw new TRPCError({ code: 'NOT_FOUND' })
+      }
+
+      await ctx.db.transformationDefinitionInput.delete({
+        where: { id: inputTransformation.id },
+      })
+
+      // create input for input transformation
+      await ctx.db.transformationDefinitionInput.create({
+        data: {
+          type: 'TransformationConnection',
+          transformationDefinitionId: input.newOutputTransformationId,
+          connectedTransformationDefinitionId: input.inputTransformationId,
+        },
+      })
+
+      await ctx.db.transformationDefinitionOutput.update({
+        where: { id: outputTransformation.id },
+        data: {
+          connectedTransformationDefinitionId: input.newOutputTransformationId,
+        },
+      })
+
+      return
+    }),
+
+  changeConnectedTransformationInput: publicProcedure
+    .input(changeConnectedTransformationInputTransformationSchema)
+    .mutation(async ({ ctx, input }) => {
+      const inputTransformation =
+        await ctx.db.transformationDefinitionInput.findFirst({
+          where: {
+            transformationDefinitionId: input.outputTransformationId,
+            connectedTransformationDefinitionId: input.oldInputTransformationId,
+          },
+        })
+
+      const outputTransformation =
+        await ctx.db.transformationDefinitionOutput.findFirst({
+          where: {
+            transformationDefinitionId: input.oldInputTransformationId,
+            connectedTransformationDefinitionId: input.outputTransformationId,
+          },
+        })
+
+      if (!inputTransformation || !outputTransformation) {
+        throw new TRPCError({ code: 'NOT_FOUND' })
+      }
+
+      await ctx.db.transformationDefinitionOutput.delete({
+        where: { id: outputTransformation.id },
+      })
+
+      await ctx.db.transformationDefinitionOutput.create({
+        data: {
+          type: 'TransformationConnection',
+          transformationDefinitionId: input.newInputTransformationId,
+          connectedTransformationDefinitionId: input.outputTransformationId,
+        },
+      })
+
+      await ctx.db.transformationDefinitionInput.update({
+        where: { id: inputTransformation.id },
+        data: {
+          connectedTransformationDefinitionId: input.newInputTransformationId,
+        },
+      })
+
+      return
+    }),
+
+  removeTransformationConnection: publicProcedure
+    .input(removeTransformationConnectionTransformationSchema)
+    .mutation(async ({ ctx, input }) => {
+      const inputTransformation =
+        await ctx.db.transformationDefinitionInput.findFirst({
+          where: {
+            transformationDefinitionId: input.inputTransformationId,
+            connectedTransformationDefinitionId: input.outputTransformationId,
+          },
+        })
+      const outputTransformation =
+        await ctx.db.transformationDefinitionOutput.findFirst({
+          where: {
+            transformationDefinitionId: input.outputTransformationId,
+            connectedTransformationDefinitionId: input.inputTransformationId,
+          },
+        })
+
+      if (!inputTransformation || !outputTransformation) {
+        throw new TRPCError({ code: 'NOT_FOUND' })
+      }
+
+      await ctx.db.transformationDefinitionInput.delete({
+        where: {
+          id: inputTransformation.id,
+        },
+      })
+
+      await ctx.db.transformationDefinitionOutput.delete({
+        where: {
+          id: outputTransformation.id,
+        },
+      })
+
+      return 'Success'
     }),
 
   addInput: publicProcedure
@@ -680,6 +852,23 @@ export const transformationRouter = createTRPCRouter({
           transformation.transformationTemplateId,
           ctx.db,
         )
+
+        if (transformationInput.connectedTransformationDefinitionId) {
+          const connectedOutput =
+            await ctx.db.transformationDefinitionOutput.findFirst({
+              where: {
+                connectedTransformationDefinitionId: transformation.id,
+                transformationDefinitionId:
+                  transformationInput.connectedTransformationDefinitionId,
+              },
+            })
+
+          if (connectedOutput) {
+            await ctx.db.transformationDefinitionOutput.delete({
+              where: { id: connectedOutput.id },
+            })
+          }
+        }
       }
 
       for (const transformationOutput of transformation.transformationDefinitionOutputs) {
@@ -690,9 +879,28 @@ export const transformationRouter = createTRPCRouter({
           transformation.transformationTemplateId,
           ctx.db,
         )
+
+        if (transformationOutput.connectedTransformationDefinitionId) {
+          const connectedInput =
+            await ctx.db.transformationDefinitionInput.findFirst({
+              where: {
+                connectedTransformationDefinitionId: transformation.id,
+                transformationDefinitionId:
+                  transformationOutput.connectedTransformationDefinitionId,
+              },
+            })
+
+          if (connectedInput) {
+            await ctx.db.transformationDefinitionInput.delete({
+              where: { id: connectedInput.id },
+            })
+          }
+        }
       }
 
-      await ctx.db.transformationDefinition.delete({ where: { id: input.id } })
+      await ctx.db.transformationDefinition.delete({
+        where: { id: input.id },
+      })
 
       return 'Success'
     }),
@@ -712,7 +920,7 @@ const deleteInputsEntities = async (
   transformationTemplateId: string | null,
   db: PrismaClient,
 ) => {
-  if (input.digitalEntity) {
+  if (input.type === 'Digital' && input.digitalEntity) {
     if (
       input.digitalEntity.transformationDefinitionInputs.find(
         (inpt) => inpt.transformationDefinitionId !== deletedTransformationId,
@@ -848,13 +1056,12 @@ const addTransformationTemplateToPlan = async (
   yCoordinate: number,
   db: PrismaClient,
 ): Promise<TransformationWithInputsAndOutputs[]> => {
+  const newIdsMap: Record<string, string> = {}
+  const newTransformations: TransformationDefinition[] = []
   const result: TransformationWithInputsAndOutputs[] = []
   let xCoordinateDelta, yCoordinateDelta
 
   for (const transformation of template.transformationDefinitions) {
-    const inputs = []
-    const outputs = []
-
     if (!xCoordinateDelta) {
       xCoordinateDelta = xCoordinate - transformation.xCoordinate
     }
@@ -872,12 +1079,43 @@ const addTransformationTemplateToPlan = async (
       },
     })
 
+    newIdsMap[transformation.id] = newTransformation.id
+    newTransformations.push(newTransformation)
+  }
+
+  for (const transformation of template.transformationDefinitions) {
+    const inputs = []
+    const outputs = []
+    const newId = newIdsMap[transformation.id]
+
+    if (!newId) {
+      throw new TRPCError({ code: 'NOT_FOUND' })
+    }
+
+    if (transformation.digitalEntityFormFields) {
+      for (const formField of transformation.digitalEntityFormFields) {
+        await db.digitalEntityFormField.create({
+          data: {
+            id: uuidv4(),
+            type: formField.type,
+            descriptionValue: formField.descriptionValue,
+            isMultipleSelect: formField.isMultipleSelect,
+            name: formField.name,
+            options: formField.options ?? undefined,
+            order: formField.order,
+            placeholder: formField.placeholder,
+            transformationDefinitionId: newId,
+          },
+        })
+      }
+    }
+
     for (const task of transformation.transformationDefinitionTasks) {
       const newTask = await db.taskDefinition.create({
         data: {
           id: uuidv4(),
           title: task.title,
-          transformationDefinitionId: newTransformation.id,
+          transformationDefinitionId: newId,
           description: '',
           type: task.type,
           createdAt: new Date(),
@@ -907,8 +1145,10 @@ const addTransformationTemplateToPlan = async (
               id: uuidv4(),
               type: input.digitalEntity?.type,
               name: input.digitalEntity.name,
-              xCoordinate: input.digitalEntity.xCoordinate + xCoordinateDelta,
-              yCoordinate: input.digitalEntity.yCoordinate + yCoordinateDelta,
+              xCoordinate:
+                input.digitalEntity.xCoordinate + (xCoordinateDelta ?? 0),
+              yCoordinate:
+                input.digitalEntity.yCoordinate + (yCoordinateDelta ?? 0),
               fileTypes: input.digitalEntity.fileTypes ?? undefined,
               fileDescription: input.digitalEntity.fileDescription,
             },
@@ -934,7 +1174,7 @@ const addTransformationTemplateToPlan = async (
         const newInput = await db.transformationDefinitionInput.create({
           data: {
             type: 'Digital',
-            transformationDefinitionId: newTransformation.id,
+            transformationDefinitionId: newId,
             transformationDefinitionDigitalEntityId: newEntity.id,
           },
         })
@@ -944,6 +1184,22 @@ const addTransformationTemplateToPlan = async (
         inputs.push({
           ...newInput,
           digitalEntity: { ...newEntity, digitalEntityFormFields: [] },
+        })
+      } else if (
+        input.type === 'TransformationConnection' &&
+        input.connectedTransformationDefinitionId
+      ) {
+        const newInput = await db.transformationDefinitionInput.create({
+          data: {
+            type: 'TransformationConnection',
+            transformationDefinitionId: newId,
+            connectedTransformationDefinitionId:
+              newIdsMap[input.connectedTransformationDefinitionId],
+          },
+        })
+
+        inputs.push({
+          ...newInput,
         })
       }
     }
@@ -960,8 +1216,10 @@ const addTransformationTemplateToPlan = async (
               id: uuidv4(),
               type: output.digitalEntity?.type,
               name: output.digitalEntity.name,
-              xCoordinate: output.digitalEntity.xCoordinate + xCoordinateDelta,
-              yCoordinate: output.digitalEntity.yCoordinate + yCoordinateDelta,
+              xCoordinate:
+                output.digitalEntity.xCoordinate + (xCoordinateDelta ?? 0),
+              yCoordinate:
+                output.digitalEntity.yCoordinate + (yCoordinateDelta ?? 0),
               fileTypes: output.digitalEntity.fileTypes ?? undefined,
               fileDescription: output.digitalEntity.fileDescription,
             },
@@ -987,7 +1245,8 @@ const addTransformationTemplateToPlan = async (
         const newOutput = await db.transformationDefinitionOutput.create({
           data: {
             type: 'Digital',
-            transformationDefinitionId: newTransformation.id,
+            transformationDefinitionId:
+              newIdsMap[transformation.id] ?? uuidv4(),
             transformationDefinitionDigitalEntityId: newEntity.id,
           },
         })
@@ -998,14 +1257,34 @@ const addTransformationTemplateToPlan = async (
           ...newOutput,
           digitalEntity: { ...newEntity, digitalEntityFormFields: [] },
         })
+      } else if (
+        output.type === 'TransformationConnection' &&
+        output.connectedTransformationDefinitionId
+      ) {
+        const newOutput = await db.transformationDefinitionOutput.create({
+          data: {
+            type: 'TransformationConnection',
+            transformationDefinitionId: newId,
+            connectedTransformationDefinitionId:
+              newIdsMap[output.connectedTransformationDefinitionId],
+          },
+        })
+
+        outputs.push({
+          ...newOutput,
+        })
       }
     }
-    result.push({
-      ...newTransformation,
-      transformationDefinitionOutputs: outputs,
-      transformationDefinitionInputs: inputs,
-      transformationDefinitionTasks: [],
-    })
+
+    const newTransformation = newTransformations.find((t) => t.id === newId)
+    if (newTransformation) {
+      result.push({
+        ...newTransformation,
+        transformationDefinitionOutputs: outputs,
+        transformationDefinitionInputs: inputs,
+        transformationDefinitionTasks: [],
+      })
+    }
   }
 
   return result

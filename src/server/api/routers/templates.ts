@@ -9,6 +9,7 @@ import {
 } from '../../../validation/templates'
 import { createTRPCRouter, publicProcedure } from '../trpc'
 import { v4 as uuidv4 } from 'uuid'
+import { TRPCError } from '@trpc/server'
 
 export const templatesRouter = createTRPCRouter({
   getSingleTransformationTemplate: publicProcedure
@@ -105,6 +106,7 @@ export const templatesRouter = createTRPCRouter({
                 taskDefinitionOptions: true,
               },
             },
+            digitalEntityFormFields: true,
           },
         })
 
@@ -157,6 +159,24 @@ const createTemplateFromTransformation = async (
       externalId: '',
     },
   })
+
+  if (transformationDefinition.digitalEntityFormFields) {
+    for (const formField of transformationDefinition.digitalEntityFormFields) {
+      await db.digitalEntityFormField.create({
+        data: {
+          id: uuidv4(),
+          type: formField.type,
+          descriptionValue: formField.descriptionValue,
+          isMultipleSelect: formField.isMultipleSelect,
+          name: formField.name,
+          options: formField.options ?? undefined,
+          order: formField.order,
+          placeholder: formField.placeholder,
+          transformationDefinitionId: newTransformation.id,
+        },
+      })
+    }
+  }
 
   for (const task of transformationDefinition.transformationDefinitionTasks) {
     const newTask = await db.taskDefinition.create({
@@ -228,6 +248,70 @@ const createTemplateFromTransformation = async (
       })
 
       // TODO: handle production entity
+    } else if (
+      input.type === 'TransformationConnection' &&
+      input.connectedTransformationDefinitionId
+    ) {
+      const inputTransformation = await db.transformationDefinition.findUnique({
+        where: { id: input.connectedTransformationDefinitionId },
+        include: {
+          transformationDefinitionTasks: {
+            include: {
+              taskDefinitionOptions: true,
+            },
+          },
+        },
+      })
+
+      if (!inputTransformation) {
+        throw new TRPCError({ code: 'NOT_FOUND' })
+      }
+
+      const newInputTransformation = await db.transformationDefinition.create({
+        data: {
+          id: uuidv4(),
+          name: inputTransformation.name,
+          xCoordinate:
+            inputTransformation.xCoordinate -
+            transformationDefinition.xCoordinate,
+          yCoordinate:
+            inputTransformation.yCoordinate -
+            transformationDefinition.yCoordinate,
+          transformationTemplateId: newTransformationTemplate.id,
+          externalId: '',
+        },
+      })
+
+      for (const task of inputTransformation.transformationDefinitionTasks) {
+        const newTask = await db.taskDefinition.create({
+          data: {
+            id: uuidv4(),
+            title: task.title,
+            transformationDefinitionId: newInputTransformation.id,
+            description: '',
+            type: task.type,
+            createdAt: new Date(),
+          },
+        })
+
+        for (const taskOption of task.taskDefinitionOptions) {
+          await db.taskDefinitionOption.create({
+            data: {
+              taskDefinitionId: newTask.id,
+              title: taskOption.title,
+              createdAt: new Date(),
+            },
+          })
+        }
+      }
+
+      await db.transformationDefinitionInput.create({
+        data: {
+          type: 'Digital',
+          transformationDefinitionId: newTransformation.id,
+          connectedTransformationDefinitionId: newInputTransformation.id,
+        },
+      })
     }
   }
 
@@ -278,6 +362,64 @@ const createTemplateFromTransformation = async (
       })
 
       // TODO: handle production entity
+    } else if (
+      output.type === 'TransformationConnection' &&
+      output.connectedTransformationDefinitionId
+    ) {
+      const outputTransformation = await db.transformationDefinition.findUnique(
+        {
+          where: { id: output.connectedTransformationDefinitionId },
+          include: {
+            transformationDefinitionTasks: {
+              include: {
+                taskDefinitionOptions: true,
+              },
+            },
+          },
+        },
+      )
+
+      if (!outputTransformation) {
+        throw new TRPCError({ code: 'NOT_FOUND' })
+      }
+
+      const newOutputTransformation = await db.transformationDefinition.create({
+        data: {
+          id: uuidv4(),
+          name: outputTransformation.name,
+          xCoordinate:
+            outputTransformation.xCoordinate -
+            transformationDefinition.xCoordinate,
+          yCoordinate:
+            outputTransformation.yCoordinate -
+            transformationDefinition.yCoordinate,
+          transformationTemplateId: newTransformationTemplate.id,
+          externalId: '',
+        },
+      })
+
+      for (const task of outputTransformation.transformationDefinitionTasks) {
+        const newTask = await db.taskDefinition.create({
+          data: {
+            id: uuidv4(),
+            title: task.title,
+            transformationDefinitionId: newOutputTransformation.id,
+            description: '',
+            type: task.type,
+            createdAt: new Date(),
+          },
+        })
+
+        for (const taskOption of task.taskDefinitionOptions) {
+          await db.taskDefinitionOption.create({
+            data: {
+              taskDefinitionId: newTask.id,
+              title: taskOption.title,
+              createdAt: new Date(),
+            },
+          })
+        }
+      }
     }
   }
 }
