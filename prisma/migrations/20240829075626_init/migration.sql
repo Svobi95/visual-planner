@@ -1,4 +1,7 @@
 -- CreateEnum
+CREATE TYPE "ProjectStatus" AS ENUM ('Draft', 'ToApprove', 'InProgress', 'Done');
+
+-- CreateEnum
 CREATE TYPE "InventoryTrackingMethod" AS ENUM ('Serialized', 'Batch');
 
 -- CreateEnum
@@ -6,6 +9,18 @@ CREATE TYPE "CustomPropertyType" AS ENUM ('String', 'Number', 'SingleSelect', 'M
 
 -- CreateEnum
 CREATE TYPE "UnitOfMeasure" AS ENUM ('Kilogram', 'Gram', 'Pound', 'Ton', 'Liter', 'Milliliter', 'CubicMeter', 'CubicFoot', 'Meter', 'Centimeter', 'Millimeter', 'Foot', 'Inch', 'SquareMeter', 'SquareFoot', 'Piece', 'Unit', 'Carton', 'Joule', 'Calorie');
+
+-- CreateEnum
+CREATE TYPE "FormInputType" AS ENUM ('Text', 'Description', 'Select');
+
+-- CreateEnum
+CREATE TYPE "DigitalEntityType" AS ENUM ('File', 'Form');
+
+-- CreateEnum
+CREATE TYPE "InputOutputType" AS ENUM ('Digital', 'Production', 'TransformationConnection');
+
+-- CreateEnum
+CREATE TYPE "TaskType" AS ENUM ('BeforeStart', 'EachCycle', 'AfterEnd');
 
 -- CreateTable
 CREATE TABLE "Account" (
@@ -59,6 +74,10 @@ CREATE TABLE "Project" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "description" TEXT NOT NULL,
+    "status" "ProjectStatus" NOT NULL DEFAULT 'Draft',
+    "note" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "visibleId" INTEGER,
 
     CONSTRAINT "Project_pkey" PRIMARY KEY ("id")
 );
@@ -66,19 +85,41 @@ CREATE TABLE "Project" (
 -- CreateTable
 CREATE TABLE "PlanDefinition" (
     "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "lastEditedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "externalId" TEXT,
     "projectId" TEXT NOT NULL,
+    "canvas" JSONB,
 
     CONSTRAINT "PlanDefinition_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "UnassignedDigitalEntity" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "planId" TEXT,
+    "transformationTemplateId" TEXT,
+    "fileDescription" TEXT,
+    "fileTypes" TEXT,
+    "type" "DigitalEntityType" NOT NULL,
+    "xCoordinate" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "yCoordinate" DOUBLE PRECISION NOT NULL DEFAULT 0,
+
+    CONSTRAINT "UnassignedDigitalEntity_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "TransformationDefinition" (
     "id" TEXT NOT NULL,
     "externalId" TEXT NOT NULL,
-    "planDefinitionId" TEXT NOT NULL,
+    "planDefinitionId" TEXT,
+    "transformationTemplateId" TEXT,
     "name" TEXT NOT NULL,
+    "note" TEXT,
     "stationId" TEXT,
+    "xCoordinate" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "yCoordinate" DOUBLE PRECISION NOT NULL DEFAULT 0,
 
     CONSTRAINT "TransformationDefinition_pkey" PRIMARY KEY ("id")
 );
@@ -87,6 +128,10 @@ CREATE TABLE "TransformationDefinition" (
 CREATE TABLE "TransformationDefinitionInput" (
     "id" TEXT NOT NULL,
     "transformationDefinitionId" TEXT NOT NULL,
+    "type" "InputOutputType" NOT NULL,
+    "transformationDefinitionProductionEntityId" TEXT,
+    "transformationDefinitionDigitalEntityId" TEXT,
+    "connectedTransformationDefinitionId" TEXT,
 
     CONSTRAINT "TransformationDefinitionInput_pkey" PRIMARY KEY ("id")
 );
@@ -95,6 +140,10 @@ CREATE TABLE "TransformationDefinitionInput" (
 CREATE TABLE "TransformationDefinitionOutput" (
     "id" TEXT NOT NULL,
     "transformationDefinitionId" TEXT NOT NULL,
+    "type" "InputOutputType" NOT NULL,
+    "transformationDefinitionProductionEntityId" TEXT,
+    "transformationDefinitionDigitalEntityId" TEXT,
+    "connectedTransformationDefinitionId" TEXT,
 
     CONSTRAINT "TransformationDefinitionOutput_pkey" PRIMARY KEY ("id")
 );
@@ -102,20 +151,42 @@ CREATE TABLE "TransformationDefinitionOutput" (
 -- CreateTable
 CREATE TABLE "TransformationDefinitionDigitalEntity" (
     "id" TEXT NOT NULL,
-    "definitionInputId" TEXT NOT NULL,
-    "definitionOutputId" TEXT NOT NULL,
-    "digitalEntityDefinitionId" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "fileDescription" TEXT,
+    "fileTypes" TEXT,
+    "type" "DigitalEntityType" NOT NULL,
+    "xCoordinate" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "yCoordinate" DOUBLE PRECISION NOT NULL DEFAULT 0,
 
     CONSTRAINT "TransformationDefinitionDigitalEntity_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "DigitalEntityFormField" (
+    "id" TEXT NOT NULL,
+    "order" INTEGER NOT NULL DEFAULT 0,
+    "name" TEXT,
+    "placeholder" TEXT,
+    "descriptionValue" TEXT,
+    "type" "FormInputType" NOT NULL,
+    "isMultipleSelect" BOOLEAN NOT NULL DEFAULT false,
+    "options" JSONB,
+    "unassignedDigitalEntityId" TEXT,
+    "transformationDefinitionDigitalEntityId" TEXT,
+    "transformationTemplateUnassignedDigitalEntityId" TEXT,
+    "transformationTemplateDigitalEntityId" TEXT,
+    "transformationDefinitionId" TEXT,
+
+    CONSTRAINT "DigitalEntityFormField_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "TransformationDefinitionProductionEntity" (
     "id" TEXT NOT NULL,
     "quantity" INTEGER NOT NULL,
-    "definitionInputId" TEXT NOT NULL,
-    "definitionOutputId" TEXT NOT NULL,
     "productionEntityDefinitionId" TEXT NOT NULL,
+    "xCoordinate" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "yCoordinate" DOUBLE PRECISION NOT NULL DEFAULT 0,
 
     CONSTRAINT "TransformationDefinitionProductionEntity_pkey" PRIMARY KEY ("id")
 );
@@ -124,48 +195,10 @@ CREATE TABLE "TransformationDefinitionProductionEntity" (
 CREATE TABLE "TransformationTemplate" (
     "id" TEXT NOT NULL,
     "externalId" TEXT NOT NULL,
-    "planDefinitionId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
-    "stationId" TEXT,
+    "lastEditedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "TransformationTemplate_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "TransformationTemplateInput" (
-    "id" TEXT NOT NULL,
-    "transformationTemplateId" TEXT NOT NULL,
-
-    CONSTRAINT "TransformationTemplateInput_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "TransformationTemplateOutput" (
-    "id" TEXT NOT NULL,
-    "transformationTemplateId" TEXT NOT NULL,
-
-    CONSTRAINT "TransformationTemplateOutput_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "TransformationTemplateDigitalEntity" (
-    "id" TEXT NOT NULL,
-    "templateInputId" TEXT NOT NULL,
-    "templateOutputId" TEXT NOT NULL,
-    "digitalEntityDefinitionId" TEXT NOT NULL,
-
-    CONSTRAINT "TransformationTemplateDigitalEntity_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "TransformationTemplateProductionEntity" (
-    "id" TEXT NOT NULL,
-    "quantity" INTEGER NOT NULL,
-    "templateInputId" TEXT NOT NULL,
-    "templateOutputId" TEXT NOT NULL,
-    "productionEntityDefinitionId" TEXT NOT NULL,
-
-    CONSTRAINT "TransformationTemplateProductionEntity_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -311,8 +344,22 @@ CREATE TABLE "TaskDefinition" (
     "title" TEXT NOT NULL,
     "description" TEXT NOT NULL,
     "estimatedTimeInSeconds" INTEGER,
+    "transformationDefinitionId" TEXT NOT NULL,
+    "transformationTemplateNodeId" TEXT,
+    "type" "TaskType" NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "TaskDefinition_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "TaskDefinitionOption" (
+    "id" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "taskDefinitionId" TEXT NOT NULL,
+
+    CONSTRAINT "TaskDefinitionOption_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -359,54 +406,6 @@ CREATE TABLE "TransformationAfterEndTask" (
 );
 
 -- CreateTable
-CREATE TABLE "TransformationDefinitionEachCycleTask" (
-    "transformationDefinitionId" TEXT NOT NULL,
-    "taskDefinitionId" TEXT NOT NULL,
-
-    CONSTRAINT "TransformationDefinitionEachCycleTask_pkey" PRIMARY KEY ("transformationDefinitionId","taskDefinitionId")
-);
-
--- CreateTable
-CREATE TABLE "TransformationDefinitionBeforeStartTask" (
-    "transformationDefinitionId" TEXT NOT NULL,
-    "taskDefinitionId" TEXT NOT NULL,
-
-    CONSTRAINT "TransformationDefinitionBeforeStartTask_pkey" PRIMARY KEY ("transformationDefinitionId","taskDefinitionId")
-);
-
--- CreateTable
-CREATE TABLE "TransformationDefinitionAfterEndTask" (
-    "transformationDefinitionId" TEXT NOT NULL,
-    "taskDefinitionId" TEXT NOT NULL,
-
-    CONSTRAINT "TransformationDefinitionAfterEndTask_pkey" PRIMARY KEY ("transformationDefinitionId","taskDefinitionId")
-);
-
--- CreateTable
-CREATE TABLE "TransformationTemplateEachCycleTask" (
-    "transformationTemplateId" TEXT NOT NULL,
-    "taskDefinitionId" TEXT NOT NULL,
-
-    CONSTRAINT "TransformationTemplateEachCycleTask_pkey" PRIMARY KEY ("transformationTemplateId","taskDefinitionId")
-);
-
--- CreateTable
-CREATE TABLE "TransformationTemplateBeforeStartTask" (
-    "transformationTemplateId" TEXT NOT NULL,
-    "taskDefinitionId" TEXT NOT NULL,
-
-    CONSTRAINT "TransformationTemplateBeforeStartTask_pkey" PRIMARY KEY ("transformationTemplateId","taskDefinitionId")
-);
-
--- CreateTable
-CREATE TABLE "TransformationTemplateAfterEndTask" (
-    "transformationTemplateId" TEXT NOT NULL,
-    "taskDefinitionId" TEXT NOT NULL,
-
-    CONSTRAINT "TransformationTemplateAfterEndTask_pkey" PRIMARY KEY ("transformationTemplateId","taskDefinitionId")
-);
-
--- CreateTable
 CREATE TABLE "CustomProperty" (
     "id" TEXT NOT NULL,
     "value" TEXT NOT NULL,
@@ -435,6 +434,16 @@ CREATE TABLE "CustomPropertyListOption" (
     CONSTRAINT "CustomPropertyListOption_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "SeedSnapshot" (
+    "id" TEXT NOT NULL,
+    "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "name" TEXT NOT NULL,
+    "version" INTEGER NOT NULL,
+
+    CONSTRAINT "SeedSnapshot_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "Account_provider_providerAccountId_key" ON "Account"("provider", "providerAccountId");
 
@@ -450,9 +459,6 @@ CREATE UNIQUE INDEX "VerificationToken_token_key" ON "VerificationToken"("token"
 -- CreateIndex
 CREATE UNIQUE INDEX "VerificationToken_identifier_token_key" ON "VerificationToken"("identifier", "token");
 
--- CreateIndex
-CREATE UNIQUE INDEX "Project_name_key" ON "Project"("name");
-
 -- AddForeignKey
 ALTER TABLE "Account" ADD CONSTRAINT "Account_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -463,61 +469,55 @@ ALTER TABLE "Session" ADD CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId"
 ALTER TABLE "PlanDefinition" ADD CONSTRAINT "PlanDefinition_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "Project"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "UnassignedDigitalEntity" ADD CONSTRAINT "UnassignedDigitalEntity_planId_fkey" FOREIGN KEY ("planId") REFERENCES "PlanDefinition"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UnassignedDigitalEntity" ADD CONSTRAINT "UnassignedDigitalEntity_transformationTemplateId_fkey" FOREIGN KEY ("transformationTemplateId") REFERENCES "TransformationTemplate"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "TransformationDefinition" ADD CONSTRAINT "TransformationDefinition_planDefinitionId_fkey" FOREIGN KEY ("planDefinitionId") REFERENCES "PlanDefinition"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "TransformationDefinition" ADD CONSTRAINT "TransformationDefinition_stationId_fkey" FOREIGN KEY ("stationId") REFERENCES "Station"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "TransformationDefinition" ADD CONSTRAINT "TransformationDefinition_transformationTemplateId_fkey" FOREIGN KEY ("transformationTemplateId") REFERENCES "TransformationTemplate"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TransformationDefinition" ADD CONSTRAINT "TransformationDefinition_stationId_fkey" FOREIGN KEY ("stationId") REFERENCES "Station"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "TransformationDefinitionInput" ADD CONSTRAINT "TransformationDefinitionInput_transformationDefinitionId_fkey" FOREIGN KEY ("transformationDefinitionId") REFERENCES "TransformationDefinition"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "TransformationDefinitionInput" ADD CONSTRAINT "TransformationDefinitionInput_connectedTransformationDefin_fkey" FOREIGN KEY ("connectedTransformationDefinitionId") REFERENCES "TransformationDefinition"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TransformationDefinitionInput" ADD CONSTRAINT "TransformationDefinitionInput_transformationDefinitionDigi_fkey" FOREIGN KEY ("transformationDefinitionDigitalEntityId") REFERENCES "TransformationDefinitionDigitalEntity"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TransformationDefinitionInput" ADD CONSTRAINT "TransformationDefinitionInput_transformationDefinitionProd_fkey" FOREIGN KEY ("transformationDefinitionProductionEntityId") REFERENCES "TransformationDefinitionProductionEntity"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "TransformationDefinitionOutput" ADD CONSTRAINT "TransformationDefinitionOutput_transformationDefinitionId_fkey" FOREIGN KEY ("transformationDefinitionId") REFERENCES "TransformationDefinition"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "TransformationDefinitionDigitalEntity" ADD CONSTRAINT "TransformationDefinitionDigitalEntity_definitionOutputId_fkey" FOREIGN KEY ("definitionOutputId") REFERENCES "TransformationDefinitionOutput"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "TransformationDefinitionOutput" ADD CONSTRAINT "TransformationDefinitionOutput_connectedTransformationDefi_fkey" FOREIGN KEY ("connectedTransformationDefinitionId") REFERENCES "TransformationDefinition"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "TransformationDefinitionDigitalEntity" ADD CONSTRAINT "TransformationDefinitionDigitalEntity_definitionInputId_fkey" FOREIGN KEY ("definitionInputId") REFERENCES "TransformationDefinitionInput"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "TransformationDefinitionOutput" ADD CONSTRAINT "TransformationDefinitionOutput_transformationDefinitionDig_fkey" FOREIGN KEY ("transformationDefinitionDigitalEntityId") REFERENCES "TransformationDefinitionDigitalEntity"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "TransformationDefinitionDigitalEntity" ADD CONSTRAINT "TransformationDefinitionDigitalEntity_digitalEntityDefinit_fkey" FOREIGN KEY ("digitalEntityDefinitionId") REFERENCES "DigitalEntityDefinition"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "TransformationDefinitionOutput" ADD CONSTRAINT "TransformationDefinitionOutput_transformationDefinitionPro_fkey" FOREIGN KEY ("transformationDefinitionProductionEntityId") REFERENCES "TransformationDefinitionProductionEntity"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "TransformationDefinitionProductionEntity" ADD CONSTRAINT "TransformationDefinitionProductionEntity_definitionOutputI_fkey" FOREIGN KEY ("definitionOutputId") REFERENCES "TransformationDefinitionOutput"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "DigitalEntityFormField" ADD CONSTRAINT "DigitalEntityFormField_transformationDefinitionDigitalEnti_fkey" FOREIGN KEY ("transformationDefinitionDigitalEntityId") REFERENCES "TransformationDefinitionDigitalEntity"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "TransformationDefinitionProductionEntity" ADD CONSTRAINT "TransformationDefinitionProductionEntity_definitionInputId_fkey" FOREIGN KEY ("definitionInputId") REFERENCES "TransformationDefinitionInput"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "DigitalEntityFormField" ADD CONSTRAINT "DigitalEntityFormField_unassignedDigitalEntityId_fkey" FOREIGN KEY ("unassignedDigitalEntityId") REFERENCES "UnassignedDigitalEntity"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DigitalEntityFormField" ADD CONSTRAINT "DigitalEntityFormField_transformationDefinitionId_fkey" FOREIGN KEY ("transformationDefinitionId") REFERENCES "TransformationDefinition"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "TransformationDefinitionProductionEntity" ADD CONSTRAINT "TransformationDefinitionProductionEntity_productionEntityD_fkey" FOREIGN KEY ("productionEntityDefinitionId") REFERENCES "ProductionEntityDefinition"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplate" ADD CONSTRAINT "TransformationTemplate_stationId_fkey" FOREIGN KEY ("stationId") REFERENCES "Station"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplateInput" ADD CONSTRAINT "TransformationTemplateInput_transformationTemplateId_fkey" FOREIGN KEY ("transformationTemplateId") REFERENCES "TransformationTemplate"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplateOutput" ADD CONSTRAINT "TransformationTemplateOutput_transformationTemplateId_fkey" FOREIGN KEY ("transformationTemplateId") REFERENCES "TransformationTemplate"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplateDigitalEntity" ADD CONSTRAINT "TransformationTemplateDigitalEntity_templateOutputId_fkey" FOREIGN KEY ("templateOutputId") REFERENCES "TransformationTemplateOutput"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplateDigitalEntity" ADD CONSTRAINT "TransformationTemplateDigitalEntity_templateInputId_fkey" FOREIGN KEY ("templateInputId") REFERENCES "TransformationTemplateInput"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplateDigitalEntity" ADD CONSTRAINT "TransformationTemplateDigitalEntity_digitalEntityDefinitio_fkey" FOREIGN KEY ("digitalEntityDefinitionId") REFERENCES "DigitalEntityDefinition"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplateProductionEntity" ADD CONSTRAINT "TransformationTemplateProductionEntity_templateOutputId_fkey" FOREIGN KEY ("templateOutputId") REFERENCES "TransformationTemplateOutput"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplateProductionEntity" ADD CONSTRAINT "TransformationTemplateProductionEntity_templateInputId_fkey" FOREIGN KEY ("templateInputId") REFERENCES "TransformationTemplateInput"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplateProductionEntity" ADD CONSTRAINT "TransformationTemplateProductionEntity_productionEntityDef_fkey" FOREIGN KEY ("productionEntityDefinitionId") REFERENCES "ProductionEntityDefinition"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "ProductionRun" ADD CONSTRAINT "ProductionRun_startedBy_fkey" FOREIGN KEY ("startedBy") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -577,6 +577,12 @@ ALTER TABLE "ProductionEntitySubstitutions" ADD CONSTRAINT "ProductionEntitySubs
 ALTER TABLE "ProductionEntitySubstitutions" ADD CONSTRAINT "ProductionEntitySubstitutions_substitutionId_fkey" FOREIGN KEY ("substitutionId") REFERENCES "ProductionEntityDefinition"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "TaskDefinition" ADD CONSTRAINT "TaskDefinition_transformationDefinitionId_fkey" FOREIGN KEY ("transformationDefinitionId") REFERENCES "TransformationDefinition"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TaskDefinitionOption" ADD CONSTRAINT "TaskDefinitionOption_taskDefinitionId_fkey" FOREIGN KEY ("taskDefinitionId") REFERENCES "TaskDefinition"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "TaskDependency" ADD CONSTRAINT "TaskDependency_taskId_fkey" FOREIGN KEY ("taskId") REFERENCES "TaskDefinition"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -605,42 +611,6 @@ ALTER TABLE "TransformationAfterEndTask" ADD CONSTRAINT "TransformationAfterEndT
 
 -- AddForeignKey
 ALTER TABLE "TransformationAfterEndTask" ADD CONSTRAINT "TransformationAfterEndTask_taskId_fkey" FOREIGN KEY ("taskId") REFERENCES "Task"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationDefinitionEachCycleTask" ADD CONSTRAINT "TransformationDefinitionEachCycleTask_transformationDefini_fkey" FOREIGN KEY ("transformationDefinitionId") REFERENCES "TransformationDefinition"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationDefinitionEachCycleTask" ADD CONSTRAINT "TransformationDefinitionEachCycleTask_taskDefinitionId_fkey" FOREIGN KEY ("taskDefinitionId") REFERENCES "TaskDefinition"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationDefinitionBeforeStartTask" ADD CONSTRAINT "TransformationDefinitionBeforeStartTask_transformationDefi_fkey" FOREIGN KEY ("transformationDefinitionId") REFERENCES "TransformationDefinition"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationDefinitionBeforeStartTask" ADD CONSTRAINT "TransformationDefinitionBeforeStartTask_taskDefinitionId_fkey" FOREIGN KEY ("taskDefinitionId") REFERENCES "TaskDefinition"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationDefinitionAfterEndTask" ADD CONSTRAINT "TransformationDefinitionAfterEndTask_transformationDefinit_fkey" FOREIGN KEY ("transformationDefinitionId") REFERENCES "TransformationDefinition"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationDefinitionAfterEndTask" ADD CONSTRAINT "TransformationDefinitionAfterEndTask_taskDefinitionId_fkey" FOREIGN KEY ("taskDefinitionId") REFERENCES "TaskDefinition"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplateEachCycleTask" ADD CONSTRAINT "TransformationTemplateEachCycleTask_transformationTemplate_fkey" FOREIGN KEY ("transformationTemplateId") REFERENCES "TransformationTemplate"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplateEachCycleTask" ADD CONSTRAINT "TransformationTemplateEachCycleTask_taskDefinitionId_fkey" FOREIGN KEY ("taskDefinitionId") REFERENCES "TaskDefinition"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplateBeforeStartTask" ADD CONSTRAINT "TransformationTemplateBeforeStartTask_transformationTempla_fkey" FOREIGN KEY ("transformationTemplateId") REFERENCES "TransformationTemplate"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplateBeforeStartTask" ADD CONSTRAINT "TransformationTemplateBeforeStartTask_taskDefinitionId_fkey" FOREIGN KEY ("taskDefinitionId") REFERENCES "TaskDefinition"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplateAfterEndTask" ADD CONSTRAINT "TransformationTemplateAfterEndTask_transformationTemplateI_fkey" FOREIGN KEY ("transformationTemplateId") REFERENCES "TransformationTemplate"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TransformationTemplateAfterEndTask" ADD CONSTRAINT "TransformationTemplateAfterEndTask_taskDefinitionId_fkey" FOREIGN KEY ("taskDefinitionId") REFERENCES "TaskDefinition"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "CustomProperty" ADD CONSTRAINT "CustomProperty_customPropertyDefinitionId_fkey" FOREIGN KEY ("customPropertyDefinitionId") REFERENCES "CustomPropertyDefinition"("id") ON DELETE CASCADE ON UPDATE CASCADE;

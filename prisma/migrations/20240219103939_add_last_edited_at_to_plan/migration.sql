@@ -1,2 +1,0 @@
--- AlterTable
-ALTER TABLE "PlanDefinition" ADD COLUMN     "lastEditedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
