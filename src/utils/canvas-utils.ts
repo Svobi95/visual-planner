@@ -1,4 +1,4 @@
-import { type PlanDefinitionUnassignedDigitalEntity } from '@prisma/client'
+import { type UnassignedDigitalEntity } from '@prisma/client'
 import { type Edge, MarkerType, type Node } from 'reactflow'
 import { type TransformationWithInputsAndOutputs } from '~/types/types'
 
@@ -57,7 +57,7 @@ export const getAllNodesFromTransformations = (
 }
 
 export const getAllNodesFromUnassignedEntities = (
-  entities: PlanDefinitionUnassignedDigitalEntity[],
+  entities: UnassignedDigitalEntity[],
 ): Node[] => {
   const result: Node[] = []
   for (const entity of entities) {
@@ -89,6 +89,21 @@ export const getAllEdgesFromTransformations = (
           source: input.digitalEntity.id,
           target: transformation.id,
           sourceHandle: `${input.digitalEntity.id}-source`,
+          targetHandle: `${transformation.id}-target`,
+          markerEnd: {
+            type: MarkerType.Arrow,
+            width: 40,
+            height: 40,
+            color: '#A855F7',
+          },
+          style: { stroke: '#A855F7' },
+        })
+      } else if (input.connectedTransformationDefinitionId) {
+        result.push({
+          id: `${input.connectedTransformationDefinitionId}-${transformation.id}`,
+          source: input.connectedTransformationDefinitionId,
+          target: transformation.id,
+          sourceHandle: `${input.connectedTransformationDefinitionId}-source`,
           targetHandle: `${transformation.id}-target`,
           markerEnd: {
             type: MarkerType.Arrow,

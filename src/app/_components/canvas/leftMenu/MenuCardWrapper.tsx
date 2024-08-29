@@ -15,7 +15,7 @@ const MenuCardWrapper: React.FC<MenuCardWrapperProps> = ({
     <div
       className={cn(
         dashedBorder && 'border-dashed',
-        'border-border-inverse-primary h-[76px] w-[200px] cursor-pointer rounded-lg border px-4 py-3',
+        'h-[76px] w-[200px] cursor-pointer rounded-lg border border-border-inverse-primary px-4 py-3',
         size === 'small' && 'h-11',
       )}
     >

@@ -5,6 +5,7 @@ import { stationRouter } from './routers/station'
 import { transformationRouter } from './routers/transformation'
 import { digitalsRouter } from './routers/digitals'
 import { taskRouter } from './routers/task'
+import { templatesRouter } from './routers/templates'
 
 /**
  * This is the primary router for your server.
@@ -18,6 +19,7 @@ export const appRouter = createTRPCRouter({
   transformation: transformationRouter,
   digital: digitalsRouter,
   task: taskRouter,
+  template: templatesRouter,
 })
 
 // export type definition of API

@@ -29,7 +29,8 @@ export const updatePlanSchema = z.object({
 })
 
 export const addUnassignedEntityToPlanSchema = z.object({
-  planId: z.string(),
+  planId: z.string().nullable(),
+  transformationTemplateId: z.string().nullable(),
   entityId: z.string(),
   entityType: z.nativeEnum(DigitalEntityType),
   entityName: z.string(),

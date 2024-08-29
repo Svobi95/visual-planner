@@ -14,8 +14,23 @@ export const deleteTransformationSchema = z.object({
 
 export const createTransformationSchema = z.object({
   id: z.string(),
-  planId: z.string(),
+  planId: z.string().nullable(),
+  transformationTemplateId: z.string().nullable(),
   name: z.string(),
+  xCoordinate: z.number(),
+  yCoordinate: z.number(),
+})
+
+export const copyTransformationSchema = z.object({
+  copiedId: z.string(),
+  newId: z.string(),
+  xCoordinate: z.number(),
+  yCoordinate: z.number(),
+})
+
+export const createFromTemplateTransformationSchema = z.object({
+  planId: z.string(),
+  transformationTemplateId: z.string(),
   xCoordinate: z.number(),
   yCoordinate: z.number(),
 })
@@ -39,6 +54,30 @@ export const updateCoordinatesTransformationSchema = z.object({
   id: z.string(),
   xCoordinate: z.number(),
   yCoordinate: z.number(),
+})
+
+export const connectTransformationsTransformationSchema = z.object({
+  inputTransformationId: z.string(),
+  outputTransformationId: z.string(),
+})
+
+export const changeConnectedTransformationOutputTransformationSchema = z.object(
+  {
+    inputTransformationId: z.string(),
+    oldOutputTransformationId: z.string(),
+    newOutputTransformationId: z.string(),
+  },
+)
+
+export const changeConnectedTransformationInputTransformationSchema = z.object({
+  outputTransformationId: z.string(),
+  oldInputTransformationId: z.string(),
+  newInputTransformationId: z.string(),
+})
+
+export const removeTransformationConnectionTransformationSchema = z.object({
+  inputTransformationId: z.string(),
+  outputTransformationId: z.string(),
 })
 
 export const addInputToTransformationSchema = z.object({

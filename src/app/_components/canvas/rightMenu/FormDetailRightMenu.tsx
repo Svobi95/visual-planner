@@ -4,18 +4,10 @@ import { Icon } from '../../elements/Icon'
 import { LoadingSpinner } from '../../elements/LoadingSpinner'
 import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
-import {
-  Dropdown,
-  DropdownButton,
-  DropdownItem,
-  DropdownMenu,
-} from '../../catalyst/dropdown'
-import { ChevronDownIcon, EyeIcon } from '@heroicons/react/16/solid'
-import { type FormInputType } from '@prisma/client'
-import FormFieldsList from '../../digitals/form/FormFieldsList'
+import { EyeIcon } from '@heroicons/react/16/solid'
 import InvisibleInput from '../../elements/InvisibleInput'
-import RenderedFormModal from '../../digitals/form/rendered/RenderedFormModal'
 import { useState } from 'react'
+import FormFields from './FormFields'
 
 interface FormDetailRightMenuProps {
   formId: string
@@ -46,28 +38,10 @@ const FormDetailRightMenu: React.FC<FormDetailRightMenuProps> = ({
     },
   })
 
-  const addFormFieldMutation = api.digital.addFormField.useMutation({
-    onSuccess: async () => {
-      void apiUtils.digital.getSingleForm.invalidate({
-        id: formId,
-      })
-      router.refresh()
-    },
-    onError: (error) => {
-      toast(error.message, {
-        type: 'error',
-      })
-    },
-  })
-
   const handleSaveNewName = async (newValue: string): Promise<void> => {
     await updateNameMutation.mutateAsync({ id: formId, name: newValue })
 
     return
-  }
-
-  const handleAddFormField = (type: FormInputType) => {
-    addFormFieldMutation.mutate({ id: formId, type: type })
   }
 
   return (
@@ -94,42 +68,13 @@ const FormDetailRightMenu: React.FC<FormDetailRightMenuProps> = ({
                 </div>
               </div>
 
-              <Dropdown>
-                <DropdownButton
-                  color="light"
-                  aria-label="More options"
-                  className="w-[117px]"
-                >
-                  Add item
-                  <ChevronDownIcon />
-                </DropdownButton>
-                <DropdownMenu anchor="bottom start" className={'z-[1]'}>
-                  <DropdownItem
-                    onClick={() => handleAddFormField('Description')}
-                  >
-                    <span className="ml-2">Description</span>
-                  </DropdownItem>
-                  <DropdownItem onClick={() => handleAddFormField('Text')}>
-                    <span className="ml-2">Text Input</span>
-                  </DropdownItem>
-                  <DropdownItem onClick={() => handleAddFormField('Select')}>
-                    <span className="ml-2">Multiselect</span>
-                  </DropdownItem>
-                </DropdownMenu>
-              </Dropdown>
-
-              <FormFieldsList
+              <FormFields
                 formId={formId}
+                formName={formData.name}
                 formFields={formData.digitalEntityFormFields}
+                showPreview={isPreviewFormOpen}
+                closePreview={() => setIsPreviewFormOpen(false)}
               />
-
-              {isPreviewFormOpen && (
-                <RenderedFormModal
-                  formFields={formData.digitalEntityFormFields}
-                  formName={formData.name}
-                  onClose={() => setIsPreviewFormOpen(false)}
-                />
-              )}
             </>
           ) : (
             <Text>Not found</Text>

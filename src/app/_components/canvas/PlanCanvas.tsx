@@ -1,10 +1,9 @@
 'use client'
-import { useState } from 'react'
+import React, { useState } from 'react'
 import LeftMenuWrapper from './leftMenu/LeftMenuWrapper'
-import PlanLeftMenuContent from './leftMenu/PlanLeftMenuContent'
 import RightMenuWrapper from './rightMenu/RightMenuWrapper'
 import Canvas from './Canvas'
-import { type PlanDefinitionUnassignedDigitalEntity } from '@prisma/client'
+import { type UnassignedDigitalEntity } from '@prisma/client'
 import {
   getAllEdgesFromTransformations,
   getAllNodesFromTransformations,
@@ -26,24 +25,32 @@ import {
   type NodeAddedData,
   type NodeMovedData,
   type RemovedConnectionData,
+  type NodeAddedTemplateData,
+  type CopyNodeData,
 } from '~/types/canvas-types'
 
 interface PlanCanvasProps {
-  planId: string
-  unasignedEntities: PlanDefinitionUnassignedDigitalEntity[]
+  planId: string | null
+  transformationTemplateId: string | null
+  unasignedEntities: UnassignedDigitalEntity[]
   transformations: TransformationWithInputsAndOutputs[]
+  leftMenuContent: React.ReactNode
 }
 
 const PlanCanvas: React.FC<PlanCanvasProps> = ({
   planId,
+  transformationTemplateId,
   unasignedEntities,
   transformations,
+  leftMenuContent,
 }) => {
   const [selectedNode, setSelectedNode] = useState<
     { id: string; type: NodeType } | undefined
   >(undefined)
 
   const createTransformationMutation = api.transformation.create.useMutation()
+  const createFromTemplateTransformationMutation =
+    api.transformation.createFromTemplate.useMutation()
   const createUnassignedEntityMutation =
     api.plan.addUnassignedEntity.useMutation()
 
@@ -54,9 +61,16 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
 
   const addInputMutation = api.transformation.addInput.useMutation()
   const addOutputMutation = api.transformation.addOutput.useMutation()
+  const connectTwoTransformationsMutation =
+    api.transformation.connectTransformations.useMutation()
 
   const updateInputMutation = api.transformation.updateInput.useMutation()
   const updateOutputMutation = api.transformation.updateOutput.useMutation()
+
+  const changeConnectedTransformationOutputMutation =
+    api.transformation.changeConnectedTransformationOutput.useMutation()
+  const changeConnectedTransformationInputMutation =
+    api.transformation.changeConnectedTransformationInput.useMutation()
 
   const updateEntityToNewInputMutation =
     api.transformation.updateEntityToNewInput.useMutation()
@@ -65,9 +79,40 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
 
   const removeInputMutation = api.transformation.removeInput.useMutation()
   const removeOutputMutation = api.transformation.removeOuput.useMutation()
+  const removeTransformationConnectionMutation =
+    api.transformation.removeTransformationConnection.useMutation()
+
+  const copyEntityMutation = api.digital.copy.useMutation()
+  const copyTransformationMutation = api.transformation.copy.useMutation()
 
   const deleteEntityMutation = api.digital.delete.useMutation()
   const deleteTransformationMutation = api.transformation.delete.useMutation()
+
+  const onNodeTemplateAdded = async (
+    data: NodeAddedTemplateData,
+  ): Promise<
+    { transformations: TransformationWithInputsAndOutputs[] } | false
+  > => {
+    try {
+      if (!planId) {
+        throw 'No plan Id'
+      }
+
+      const result = await createFromTemplateTransformationMutation.mutateAsync(
+        {
+          planId: planId,
+          transformationTemplateId: data.transformationTemplateId,
+          xCoordinate: data.xCoordinate,
+          yCoordinate: data.yCoordinate,
+        },
+      )
+
+      return { transformations: result }
+    } catch {
+      toast('Something went wrong', { type: 'error' })
+      return false
+    }
+  }
 
   const onNodeAdded = async (data: NodeAddedData): Promise<boolean> => {
     if (data.type === 'transformation') {
@@ -76,6 +121,7 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
           id: data.id,
           name: data.name,
           planId: planId,
+          transformationTemplateId: transformationTemplateId,
           xCoordinate: data.xCoordinate,
           yCoordinate: data.yCoordinate,
         })
@@ -89,6 +135,7 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
       try {
         await createUnassignedEntityMutation.mutateAsync({
           planId: planId,
+          transformationTemplateId: transformationTemplateId,
           entityId: data.id,
           entityName: data.name,
           entityXCoordinate: data.xCoordinate,
@@ -174,6 +221,24 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
       }
     }
 
+    // Connect two transformations
+    if (
+      data.target.type === 'transformation' &&
+      data.source.type === 'transformation'
+    ) {
+      try {
+        await connectTwoTransformationsMutation.mutateAsync({
+          inputTransformationId: data.target.id,
+          outputTransformationId: data.source.id,
+        })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    }
+
     return false
   }
 
@@ -186,8 +251,25 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
       data.oldConnection.source.id === data.newConnection.source.id
 
     if (isSameSource) {
+      if (
+        data.newConnection.source.type === 'transformation' &&
+        data.newConnection.target.type === 'transformation'
+      ) {
+        try {
+          await changeConnectedTransformationOutputMutation.mutateAsync({
+            inputTransformationId: data.newConnection.source.id,
+            oldOutputTransformationId: data.oldConnection.target.id,
+            newOutputTransformationId: data.newConnection.target.id,
+          })
+        } catch {
+          toast('Something went wrong', { type: 'error' })
+          return false
+        }
+
+        return true
+      }
       // If source is the same and source type is transformation, update transformation output to new entity
-      if (data.newConnection.source.type === 'transformation') {
+      else if (data.newConnection.source.type === 'transformation') {
         try {
           await updateOutputMutation.mutateAsync({
             newEntityId: data.newConnection.target.id,
@@ -218,8 +300,24 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
         }
       }
     } else {
+      if (
+        data.newConnection.source.type === 'transformation' &&
+        data.newConnection.target.type === 'transformation'
+      ) {
+        try {
+          await changeConnectedTransformationInputMutation.mutateAsync({
+            outputTransformationId: data.newConnection.target.id,
+            oldInputTransformationId: data.oldConnection.source.id,
+            newInputTransformationId: data.newConnection.source.id,
+          })
+        } catch {
+          toast('Something went wrong', { type: 'error' })
+          return false
+        }
+        return true
+      }
       // If target is the same and target type is transformation, update transformation input to new entity
-      if (data.newConnection.target.type === 'transformation') {
+      else if (data.newConnection.target.type === 'transformation') {
         try {
           await updateInputMutation.mutateAsync({
             newEntityId: data.newConnection.source.id,
@@ -289,6 +387,23 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
       }
     }
 
+    if (
+      data.target.type === 'transformation' &&
+      data.source.type === 'transformation'
+    ) {
+      try {
+        await removeTransformationConnectionMutation.mutateAsync({
+          inputTransformationId: data.target.id,
+          outputTransformationId: data.source.id,
+        })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    }
+
     return false
   }
 
@@ -322,11 +437,42 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
     }
   }
 
+  const onCopyNode = async (data: CopyNodeData) => {
+    if (data.newNode.type === 'transformation') {
+      try {
+        await copyTransformationMutation.mutateAsync({
+          copiedId: data.copiedNodeId,
+          newId: data.newNode.id,
+          xCoordinate: data.newNode.xCoordinate,
+          yCoordinate: data.newNode.yCoordinate,
+        })
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    } else {
+      try {
+        await copyEntityMutation.mutateAsync({
+          copiedId: data.copiedNodeId,
+          newId: data.newNode.id,
+          planId: planId,
+          transformationTemplateId: transformationTemplateId,
+          xCoordinate: data.newNode.xCoordinate,
+          yCoordinate: data.newNode.yCoordinate,
+        })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    }
+  }
+
   return (
-    <div className="flex max-h-[calc(100%-68px)] flex-1 border-t border-border-primary">
-      <LeftMenuWrapper>
-        <PlanLeftMenuContent />
-      </LeftMenuWrapper>
+    <div className="flex max-h-[calc(100%-52px)] flex-1 border-t border-border-primary">
+      <LeftMenuWrapper>{leftMenuContent}</LeftMenuWrapper>
       <div className="flex-1">
         <Canvas
           defaultNodes={[
@@ -335,12 +481,14 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
           ]}
           defaultEdges={getAllEdgesFromTransformations(transformations)}
           onNodeAdded={onNodeAdded}
+          onNodeTemplateAdded={onNodeTemplateAdded}
           onNodeMoved={onNodeMoved}
           onNewConnection={onNewConnection}
           onConnectionChanged={onConnectionChanged}
           onConnectionRemoved={onConnectionRemoved}
           onNodeSelectionChange={onNodeSelectionChange}
           onDeleteNode={onDeleteNode}
+          onCopyNode={onCopyNode}
         />
       </div>
       {selectedNode && (
@@ -349,6 +497,7 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
             <TransformationDetailRightMenu
               key={selectedNode.id}
               transformationId={selectedNode.id}
+              allowCreatingTemplate={planId !== null}
             />
           )}
           {selectedNode.type === 'form' && (

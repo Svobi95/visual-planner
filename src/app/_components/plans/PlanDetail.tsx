@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  type PlanDefinitionUnassignedDigitalEntity,
+  type UnassignedDigitalEntity,
   type PlanDefinition,
 } from '@prisma/client'
 import {
@@ -27,11 +27,12 @@ import PlanCanvas from '../canvas/PlanCanvas'
 import { type TransformationWithInputsAndOutputs } from '~/types/types'
 import InvisibleInput from '../elements/InvisibleInput'
 import { downloadFile } from '~/utils/common-utils'
+import PlanLeftMenuContent from '../canvas/leftMenu/PlanLeftMenuContent'
 
 interface PlanDetailProps {
   plan: PlanDefinition & {
-    planDefinitionUnassignedDigitalEntities: PlanDefinitionUnassignedDigitalEntity[]
-    transformationDefintions: TransformationWithInputsAndOutputs[]
+    planDefinitionUnassignedDigitalEntities: UnassignedDigitalEntity[]
+    transformationDefinitions: TransformationWithInputsAndOutputs[]
   }
 }
 const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
@@ -85,7 +86,7 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-row justify-between px-6 py-4">
+      <div className="flex flex-row justify-between px-6 py-2">
         <div className="flex items-center gap-4">
           <Icon size="md">
             <ArrowLeftIcon
@@ -101,7 +102,7 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
         </div>
 
         <div className="flex items-center gap-6">
-          <Text className="font-normal text-content-secondary">
+          <Text className="text-sm font-normal text-content-secondary">
             Last edited {plan.lastEditedAt.toLocaleString()}
           </Text>
           <Dropdown>
@@ -129,8 +130,10 @@ const PlanDetail: React.FC<PlanDetailProps> = ({ plan }) => {
 
       <PlanCanvas
         planId={plan.id}
-        transformations={plan.transformationDefintions}
+        transformationTemplateId={null}
+        transformations={plan.transformationDefinitions}
         unasignedEntities={plan.planDefinitionUnassignedDigitalEntities}
+        leftMenuContent={<PlanLeftMenuContent />}
       />
       {isDeleteModalVisible && (
         <DeletePlanModal

@@ -34,14 +34,14 @@ export type ReactFlowNode = {
 
 export type TransformationWithInputsAndOutputs = TransformationDefinition & {
   transformationDefinitionInputs: (TransformationDefinitionInput & {
-    digitalEntity:
+    digitalEntity?:
       | (TransformationDefinitionDigitalEntity & {
           digitalEntityFormFields: DigitalEntityFormField[]
         })
       | null
   })[]
   transformationDefinitionOutputs: (TransformationDefinitionOutput & {
-    digitalEntity:
+    digitalEntity?:
       | (TransformationDefinitionDigitalEntity & {
           digitalEntityFormFields: DigitalEntityFormField[]
         })
@@ -50,4 +50,5 @@ export type TransformationWithInputsAndOutputs = TransformationDefinition & {
   transformationDefinitionTasks: (TaskDefinition & {
     taskDefinitionOptions: TaskDefinitionOption[]
   })[]
+  digitalEntityFormFields?: DigitalEntityFormField[]
 }

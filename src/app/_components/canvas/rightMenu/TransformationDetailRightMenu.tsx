@@ -1,23 +1,33 @@
 import { Text } from '../../catalyst/text'
 import { Select } from '../../catalyst/select'
 import { api } from '~/trpc/react'
-import { type ChangeEvent } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { Icon } from '../../elements/Icon'
 import { LoadingSpinner } from '../../elements/LoadingSpinner'
 import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
 import InvisibleInput from '../../elements/InvisibleInput'
 import TaskList from '../../tasks/TaskList'
+import {
+  Dropdown,
+  DropdownButton,
+  DropdownItem,
+  DropdownMenu,
+} from '../../catalyst/dropdown'
+import { EllipsisHorizontalIcon } from '@heroicons/react/16/solid'
+import FormFields from './FormFields'
 
 interface TransformationDetailRightMenuProps {
   transformationId: string
+  allowCreatingTemplate: boolean
 }
 
 const TransformationDetailRightMenu: React.FC<
   TransformationDetailRightMenuProps
-> = ({ transformationId }) => {
+> = ({ transformationId, allowCreatingTemplate }) => {
   const router = useRouter()
   const apiUtils = api.useUtils()
+  const [isPreviewFormOpen, setIsPreviewFormOpen] = useState(false)
 
   const { data: transformation, isLoading } =
     api.transformation.getSingle.useQuery({
@@ -25,6 +35,10 @@ const TransformationDetailRightMenu: React.FC<
     })
 
   const { data: stations } = api.station.getAll.useQuery()
+
+  const { data: formData } = api.digital.getSingleForm.useQuery({
+    id: transformationId,
+  })
 
   const updateNameMutation = api.transformation.updateName.useMutation({
     onSuccess: async () => {
@@ -54,6 +68,26 @@ const TransformationDetailRightMenu: React.FC<
     },
   })
 
+  const createFromExistingMutation =
+    api.template.createFromExisting.useMutation({
+      onSuccess: async () => {
+        void apiUtils.template.getAllTransformationTemplates.invalidate()
+        router.refresh()
+
+        toast(
+          `Template successfully saved as '${transformation?.name} - Template'`,
+          {
+            type: 'success',
+          },
+        )
+      },
+      onError: (error) => {
+        toast(error.message, {
+          type: 'error',
+        })
+      },
+    })
+
   const handleSaveNewName = async (newValue: string): Promise<void> => {
     await updateNameMutation.mutateAsync({
       id: transformationId,
@@ -71,6 +105,12 @@ const TransformationDetailRightMenu: React.FC<
     })
   }
 
+  const handleCreateTemplate = async () => {
+    await createFromExistingMutation.mutateAsync({
+      transformationId,
+    })
+  }
+
   return (
     <div className="flex flex-col gap-8 px-4 py-4">
       {isLoading ? (
@@ -81,11 +121,36 @@ const TransformationDetailRightMenu: React.FC<
         <>
           {transformation ? (
             <>
-              <InvisibleInput
-                value={transformation.name}
-                onSaveValue={handleSaveNewName}
-                isLoading={updateNameMutation.isLoading}
-              />
+              <div className="flex justify-between">
+                <InvisibleInput
+                  value={transformation.name}
+                  onSaveValue={handleSaveNewName}
+                  isLoading={updateNameMutation.isLoading}
+                />
+
+                <div className="-mx-3 -my-1.5 sm:-mx-2.5">
+                  <Dropdown>
+                    <DropdownButton
+                      plain
+                      color="light"
+                      aria-label="Create template"
+                    >
+                      <EllipsisHorizontalIcon />
+                    </DropdownButton>
+
+                    <DropdownMenu anchor="bottom start" className={'z-[1]'}>
+                      {allowCreatingTemplate ? (
+                        <DropdownItem onClick={() => handleCreateTemplate()}>
+                          <span className="ml-2">Save template</span>
+                        </DropdownItem>
+                      ) : null}
+                      <DropdownItem onClick={() => setIsPreviewFormOpen(true)}>
+                        <span className="ml-2">Show form</span>
+                      </DropdownItem>
+                    </DropdownMenu>
+                  </Dropdown>
+                </div>
+              </div>
 
               <Text className="text-xs font-medium text-content-secondary dark:text-content-secondary">
                 {transformation.transformationDefinitionInputs.length ?? 0}{' '}
@@ -116,6 +181,21 @@ const TransformationDetailRightMenu: React.FC<
                     ))
                   : 'Not found'}
               </Select>
+
+              <Text className="font-medium text-core-purple-dark dark:text-core-purple-default">
+                Form fields
+              </Text>
+
+              {formData ? (
+                <FormFields
+                  formId={transformationId}
+                  formName={transformation.name}
+                  formFields={formData.digitalEntityFormFields}
+                  showPreview={isPreviewFormOpen}
+                  closePreview={() => setIsPreviewFormOpen(false)}
+                />
+              ) : null}
+
               <TaskList
                 transformationId={transformationId}
                 tasks={transformation.transformationDefinitionTasks}

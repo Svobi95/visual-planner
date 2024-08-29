@@ -8,14 +8,14 @@ import { type TransformationWithInputsAndOutputs } from '~/types/types'
 
 export const createDownloadObjectFromPlan = (
   plan: PlanDefinition & {
-    transformationDefintions: TransformationWithInputsAndOutputs[]
+    transformationDefinitions: TransformationWithInputsAndOutputs[]
   },
 ) => {
   const result = {
     id: plan.id,
     name: plan.name,
     transformations: getTransformationsForDownloadObject(
-      plan.transformationDefintions,
+      plan.transformationDefinitions,
     ),
   }
 

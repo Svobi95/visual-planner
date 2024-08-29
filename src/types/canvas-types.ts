@@ -13,6 +13,12 @@ export interface NodeAddedData {
   yCoordinate: number
 }
 
+export interface NodeAddedTemplateData {
+  xCoordinate: number
+  yCoordinate: number
+  transformationTemplateId: string
+}
+
 export interface NodeMovedData {
   id: string
   type: NodeType
@@ -39,4 +45,12 @@ export interface ChangedConnectionData {
 export interface RemovedConnectionData {
   source: SimpleNode
   target: SimpleNode
+}
+
+export interface CopyNodeData {
+  copiedNodeId: string
+  newNode: SimpleNode & {
+    xCoordinate: number
+    yCoordinate: number
+  }
 }
