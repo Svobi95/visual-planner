@@ -34,11 +34,13 @@ import {
   type NodeMovedData,
   type RemovedConnectionData,
   type NodeAddedTemplateData,
+  type CopyNodeData,
 } from '~/types/canvas-types'
 import {
   getAllEdgesFromTransformations,
   getAllNodesFromTransformations,
 } from '../../../utils/canvas-utils'
+import { COPIED_NODE_POSITION_DELTA } from '../../../constants'
 
 interface CanvasProps {
   defaultNodes: Node[]
@@ -55,6 +57,7 @@ interface CanvasProps {
   onConnectionRemoved: (data: RemovedConnectionData) => Promise<boolean>
   onNodeSelectionChange: (node: SimpleNode | undefined) => void
   onDeleteNode: (node: SimpleNode) => Promise<boolean>
+  onCopyNode: (node: CopyNodeData) => Promise<boolean>
 }
 
 const customNodes = {
@@ -81,6 +84,7 @@ const Canvas: React.FC<CanvasProps> = ({
   onConnectionRemoved,
   onNodeSelectionChange,
   onDeleteNode,
+  onCopyNode,
 }) => {
   const edgeUpdateSuccessful = useRef(true)
   const reactFlowWrapper = useRef(null)
@@ -91,6 +95,8 @@ const Canvas: React.FC<CanvasProps> = ({
   const [nodes, setNodes, onNodesChange] = useNodesState(defaultNodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState(defaultEdges)
   const [isLocked, setIsLocked] = useState(false)
+  const [copiedNodeId, setCopiedNodeId] = useState<string>()
+  const [mouseLocation, setMouseLocation] = useState({ x: 0, y: 0 })
 
   useOnSelectionChange({
     onChange: ({ nodes, edges }) => {
@@ -432,8 +438,124 @@ const Canvas: React.FC<CanvasProps> = ({
     }
   }
 
+  const handleCopyNode = async (copiedNode: SimpleNode) => {
+    const node = nodes.find((node) => node.id === copiedNode.id)
+
+    // Node not found
+    if (!node) {
+      toast('Nodes not found', { type: 'error' })
+      return
+    }
+
+    const originalNodes = [...nodes]
+    const nodeName =
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+      typeof node.data?.name === 'string' ? `${node.data.name} - copy` : 'Copy'
+
+    const newNode: ReactFlowNode = {
+      id: uuidv4(),
+      type: node.type as NodeType,
+      position: {
+        x: node.position.x + COPIED_NODE_POSITION_DELTA,
+        y: node.position.y + COPIED_NODE_POSITION_DELTA,
+      },
+      data: {
+        name: nodeName,
+      },
+    }
+
+    setNodes((prevNodes) => prevNodes.concat(newNode))
+
+    const result = await onCopyNode({
+      copiedNodeId: node.id,
+      newNode: {
+        id: newNode.id,
+        type: newNode.type,
+        xCoordinate: newNode.position.x,
+        yCoordinate: newNode.position.y,
+      },
+    })
+
+    if (!result) {
+      setNodes(originalNodes)
+    }
+  }
+
+  const handleClipboardNode = () => {
+    if (selectedNode) {
+      setCopiedNodeId(selectedNode.id)
+    } else {
+      toast('Select node to copy', { type: 'info' })
+    }
+  }
+
+  const handlePasteNode = async () => {
+    if (!reactFlowInstance || !copiedNodeId) return
+
+    // reactFlowInstance.project was renamed to reactFlowInstance.screenToFlowPosition
+    // and you don't need to subtract the reactFlowBounds.left/top anymore
+    // details: https://reactflow.dev/whats-new/2023-11-10
+    const position = reactFlowInstance.screenToFlowPosition({
+      x: mouseLocation.x,
+      y: mouseLocation.y,
+    })
+
+    const node = nodes.find((node) => node.id === copiedNodeId)
+
+    // Node not found
+    if (!node) {
+      toast('Nodes not found', { type: 'error' })
+      return
+    }
+
+    const originalNodes = [...nodes]
+    const nodeName =
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+      typeof node.data?.name === 'string' ? `${node.data.name} - copy` : 'Copy'
+
+    const newNode: ReactFlowNode = {
+      id: uuidv4(),
+      type: node.type as NodeType,
+      position: {
+        x: position.x,
+        y: position.y,
+      },
+      data: {
+        name: nodeName,
+      },
+    }
+
+    setNodes((prevNodes) => prevNodes.concat(newNode))
+
+    const result = await onCopyNode({
+      copiedNodeId: node.id,
+      newNode: {
+        id: newNode.id,
+        type: newNode.type,
+        xCoordinate: newNode.position.x,
+        yCoordinate: newNode.position.y,
+      },
+    })
+
+    if (!result) {
+      setNodes(originalNodes)
+    }
+  }
+
   return (
-    <div className="h-full w-full" ref={reactFlowWrapper}>
+    <div
+      className="h-full w-full"
+      ref={reactFlowWrapper}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'c' && e.ctrlKey) {
+          handleClipboardNode()
+        }
+        if (e.key === 'v' && e.ctrlKey) {
+          void handlePasteNode()
+        }
+      }}
+    >
       <ReactFlow
         fitView
         nodeTypes={customNodes}
@@ -458,6 +580,9 @@ const Canvas: React.FC<CanvasProps> = ({
         nodesFocusable={!isLocked}
         panOnDrag={!isLocked}
         connectionLineStyle={{ stroke: '#A855F7' }}
+        onMouseMove={(event) =>
+          setMouseLocation({ x: event.clientX, y: event.clientY })
+        }
       >
         <Background />
         <CanvasControls
@@ -467,6 +592,7 @@ const Canvas: React.FC<CanvasProps> = ({
           onDeleteNode={handleDeleteNode}
           selectedEdge={selectedEdge}
           onDeleteEdge={handleDeleteEdge}
+          onCopyNode={handleCopyNode}
         />
       </ReactFlow>
     </div>

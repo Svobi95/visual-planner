@@ -1,5 +1,6 @@
 import {
   addFormFieldDigitalSchema,
+  copyDigitalSchema,
   deleteEntityDigitalSchema,
   getSingleFormSchema,
   moveFormFieldAboveDigitalSchema,
@@ -17,6 +18,7 @@ import {
 import { createTRPCRouter, publicProcedure } from '../trpc'
 import { TRPCError } from '@trpc/server'
 import { type DigitalEntityFormField, type PrismaClient } from '@prisma/client'
+import { v4 as uuidv4 } from 'uuid'
 
 export const digitalsRouter = createTRPCRouter({
   getSingleForm: publicProcedure
@@ -74,6 +76,95 @@ export const digitalsRouter = createTRPCRouter({
 
       if (assigned) {
         return assigned
+      }
+
+      throw new TRPCError({ code: 'NOT_FOUND' })
+    }),
+
+  copy: publicProcedure
+    .input(copyDigitalSchema)
+    .mutation(async ({ ctx, input }) => {
+      const unassigned = await ctx.db.unassignedDigitalEntity.findUnique({
+        where: { id: input.copiedId },
+        include: {
+          digitalEntityFormFields: true,
+        },
+      })
+
+      if (unassigned) {
+        const newDigital = await ctx.db.unassignedDigitalEntity.create({
+          data: {
+            id: input.newId,
+            name: `${unassigned.name} - copy`,
+            type: unassigned.type,
+            fileDescription: unassigned.fileDescription,
+            fileTypes: unassigned.fileTypes,
+            planId: unassigned.planId,
+            transformationTemplateId: unassigned.transformationTemplateId,
+            xCoordinate: input.xCoordinate,
+            yCoordinate: input.yCoordinate,
+          },
+        })
+
+        for (const formField of unassigned.digitalEntityFormFields) {
+          await ctx.db.digitalEntityFormField.create({
+            data: {
+              id: uuidv4(),
+              type: formField.type,
+              descriptionValue: formField.descriptionValue,
+              isMultipleSelect: formField.isMultipleSelect,
+              name: formField.name,
+              options: formField.options ?? undefined,
+              order: formField.order,
+              placeholder: formField.placeholder,
+              unassignedDigitalEntityId: newDigital.id,
+            },
+          })
+        }
+
+        return newDigital
+      }
+
+      const assigned =
+        await ctx.db.transformationDefinitionDigitalEntity.findUnique({
+          where: { id: input.copiedId },
+          include: {
+            digitalEntityFormFields: true,
+          },
+        })
+
+      if (assigned) {
+        const newDigital = await ctx.db.unassignedDigitalEntity.create({
+          data: {
+            id: input.newId,
+            name: `${assigned.name} - copy`,
+            type: assigned.type,
+            fileDescription: assigned.fileDescription,
+            fileTypes: assigned.fileTypes,
+            xCoordinate: input.xCoordinate,
+            yCoordinate: input.yCoordinate,
+            planId: input.planId,
+            transformationTemplateId: input.transformationTemplateId,
+          },
+        })
+
+        for (const formField of assigned.digitalEntityFormFields) {
+          await ctx.db.digitalEntityFormField.create({
+            data: {
+              id: uuidv4(),
+              type: formField.type,
+              descriptionValue: formField.descriptionValue,
+              isMultipleSelect: formField.isMultipleSelect,
+              name: formField.name,
+              options: formField.options ?? undefined,
+              order: formField.order,
+              placeholder: formField.placeholder,
+              unassignedDigitalEntityId: newDigital.id,
+            },
+          })
+        }
+
+        return newDigital
       }
 
       throw new TRPCError({ code: 'NOT_FOUND' })

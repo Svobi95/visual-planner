@@ -1,0 +1,1 @@
+export const COPIED_NODE_POSITION_DELTA = 60
