@@ -40,7 +40,7 @@ const getTransformationsForDownloadObject = (
 
 const getEntitiesForDownloadObject = (
   inputs: (TransformationDefinitionInput & {
-    digitalEntity:
+    digitalEntity?:
       | (TransformationDefinitionDigitalEntity & {
           digitalEntityFormFields: DigitalEntityFormField[]
         })
