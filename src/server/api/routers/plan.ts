@@ -155,6 +155,7 @@ export const planRouter = createTRPCRouter({
                   taskDefinitionOptions: true,
                 },
               },
+              digitalEntityFormFields: true,
             },
           },
           planDefinitionUnassignedDigitalEntities: {
@@ -308,6 +309,8 @@ const copyExistingPlan = async (
     }
   }
 
+  const newIdsMap: Record<string, string> = {}
+
   for (const transformationDefinition of existingPlan.transformationDefinitions) {
     const newTranformation = await db.transformationDefinition.create({
       data: {
@@ -320,6 +323,33 @@ const copyExistingPlan = async (
         externalId: transformationDefinition.externalId,
       },
     })
+    newIdsMap[transformationDefinition.id] = newTranformation.id
+  }
+
+  for (const transformationDefinition of existingPlan.transformationDefinitions) {
+    const newId = newIdsMap[transformationDefinition.id]
+
+    if (!newId) {
+      throw new TRPCError({ code: 'NOT_FOUND' })
+    }
+
+    // Copy transformation form fields
+    if (transformationDefinition.digitalEntityFormFields) {
+      for (const formField of transformationDefinition.digitalEntityFormFields) {
+        await db.digitalEntityFormField.create({
+          data: {
+            type: formField.type,
+            descriptionValue: formField.descriptionValue,
+            isMultipleSelect: formField.isMultipleSelect,
+            name: formField.name,
+            options: formField.options ?? undefined,
+            order: formField.order,
+            placeholder: formField.placeholder,
+            transformationDefinitionId: newId,
+          },
+        })
+      }
+    }
 
     // Copy transformation tasks
     for (const task of transformationDefinition.transformationDefinitionTasks) {
@@ -327,7 +357,7 @@ const copyExistingPlan = async (
         data: {
           title: task.title,
           description: task.description,
-          transformationDefinitionId: newTranformation.id,
+          transformationDefinitionId: newId,
           type: task.type,
           createdAt: task.createdAt,
         },
@@ -385,8 +415,17 @@ const copyExistingPlan = async (
         await db.transformationDefinitionInput.create({
           data: {
             type: input.type,
-            transformationDefinitionId: newTranformation.id,
+            transformationDefinitionId: newId,
             transformationDefinitionDigitalEntityId: newEntityId,
+          },
+        })
+      } else if (input.connectedTransformationDefinitionId) {
+        await db.transformationDefinitionInput.create({
+          data: {
+            type: 'TransformationConnection',
+            transformationDefinitionId: newId,
+            connectedTransformationDefinitionId:
+              newIdsMap[input.connectedTransformationDefinitionId],
           },
         })
       }
@@ -434,8 +473,17 @@ const copyExistingPlan = async (
         await db.transformationDefinitionOutput.create({
           data: {
             type: output.type,
-            transformationDefinitionId: newTranformation.id,
+            transformationDefinitionId: newId,
             transformationDefinitionDigitalEntityId: newEntityId,
+          },
+        })
+      } else if (output.connectedTransformationDefinitionId) {
+        await db.transformationDefinitionOutput.create({
+          data: {
+            type: 'TransformationConnection',
+            transformationDefinitionId: newId,
+            connectedTransformationDefinitionId:
+              newIdsMap[output.connectedTransformationDefinitionId],
           },
         })
       }

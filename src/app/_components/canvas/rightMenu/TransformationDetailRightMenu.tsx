@@ -1,7 +1,7 @@
 import { Text } from '../../catalyst/text'
 import { Select } from '../../catalyst/select'
 import { api } from '~/trpc/react'
-import { type ChangeEvent } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { Icon } from '../../elements/Icon'
 import { LoadingSpinner } from '../../elements/LoadingSpinner'
 import { useRouter } from 'next/navigation'
@@ -15,6 +15,7 @@ import {
   DropdownMenu,
 } from '../../catalyst/dropdown'
 import { EllipsisHorizontalIcon } from '@heroicons/react/16/solid'
+import FormFields from './FormFields'
 
 interface TransformationDetailRightMenuProps {
   transformationId: string
@@ -26,6 +27,7 @@ const TransformationDetailRightMenu: React.FC<
 > = ({ transformationId, allowCreatingTemplate }) => {
   const router = useRouter()
   const apiUtils = api.useUtils()
+  const [isPreviewFormOpen, setIsPreviewFormOpen] = useState(false)
 
   const { data: transformation, isLoading } =
     api.transformation.getSingle.useQuery({
@@ -33,6 +35,10 @@ const TransformationDetailRightMenu: React.FC<
     })
 
   const { data: stations } = api.station.getAll.useQuery()
+
+  const { data: formData } = api.digital.getSingleForm.useQuery({
+    id: transformationId,
+  })
 
   const updateNameMutation = api.transformation.updateName.useMutation({
     onSuccess: async () => {
@@ -122,25 +128,28 @@ const TransformationDetailRightMenu: React.FC<
                   isLoading={updateNameMutation.isLoading}
                 />
 
-                {allowCreatingTemplate ? (
-                  <div className="-mx-3 -my-1.5 sm:-mx-2.5">
-                    <Dropdown>
-                      <DropdownButton
-                        plain
-                        color="light"
-                        aria-label="Create template"
-                      >
-                        <EllipsisHorizontalIcon />
-                      </DropdownButton>
+                <div className="-mx-3 -my-1.5 sm:-mx-2.5">
+                  <Dropdown>
+                    <DropdownButton
+                      plain
+                      color="light"
+                      aria-label="Create template"
+                    >
+                      <EllipsisHorizontalIcon />
+                    </DropdownButton>
 
-                      <DropdownMenu anchor="bottom start" className={'z-[1]'}>
+                    <DropdownMenu anchor="bottom start" className={'z-[1]'}>
+                      {allowCreatingTemplate ? (
                         <DropdownItem onClick={() => handleCreateTemplate()}>
                           <span className="ml-2">Save template</span>
                         </DropdownItem>
-                      </DropdownMenu>
-                    </Dropdown>
-                  </div>
-                ) : null}
+                      ) : null}
+                      <DropdownItem onClick={() => setIsPreviewFormOpen(true)}>
+                        <span className="ml-2">Show form</span>
+                      </DropdownItem>
+                    </DropdownMenu>
+                  </Dropdown>
+                </div>
               </div>
 
               <Text className="text-xs font-medium text-content-secondary dark:text-content-secondary">
@@ -172,6 +181,21 @@ const TransformationDetailRightMenu: React.FC<
                     ))
                   : 'Not found'}
               </Select>
+
+              <Text className="font-medium text-core-purple-dark dark:text-core-purple-default">
+                Form fields
+              </Text>
+
+              {formData ? (
+                <FormFields
+                  formId={transformationId}
+                  formName={transformation.name}
+                  formFields={formData.digitalEntityFormFields}
+                  showPreview={isPreviewFormOpen}
+                  closePreview={() => setIsPreviewFormOpen(false)}
+                />
+              ) : null}
+
               <TaskList
                 transformationId={transformationId}
                 tasks={transformation.transformationDefinitionTasks}

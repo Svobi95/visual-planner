@@ -98,6 +98,21 @@ export const getAllEdgesFromTransformations = (
           },
           style: { stroke: '#A855F7' },
         })
+      } else if (input.connectedTransformationDefinitionId) {
+        result.push({
+          id: `${input.connectedTransformationDefinitionId}-${transformation.id}`,
+          source: input.connectedTransformationDefinitionId,
+          target: transformation.id,
+          sourceHandle: `${input.connectedTransformationDefinitionId}-source`,
+          targetHandle: `${transformation.id}-target`,
+          markerEnd: {
+            type: MarkerType.Arrow,
+            width: 40,
+            height: 40,
+            color: '#A855F7',
+          },
+          style: { stroke: '#A855F7' },
+        })
       }
     }
 

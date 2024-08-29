@@ -54,7 +54,7 @@ const AddPlanModal: React.FC<AddPlanModalProps> = ({
     mode: 'onChange',
   })
 
-  const plansQuery = api.plan.getAllInProject.useQuery({ projectId })
+  const plansQuery = api.plan.getAll.useQuery()
 
   const createPlanMutation = api.plan.create.useMutation({
     onSuccess: (data) => {

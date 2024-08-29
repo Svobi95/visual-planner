@@ -60,9 +60,16 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
 
   const addInputMutation = api.transformation.addInput.useMutation()
   const addOutputMutation = api.transformation.addOutput.useMutation()
+  const connectTwoTransformationsMutation =
+    api.transformation.connectTransformations.useMutation()
 
   const updateInputMutation = api.transformation.updateInput.useMutation()
   const updateOutputMutation = api.transformation.updateOutput.useMutation()
+
+  const changeConnectedTransformationOutputMutation =
+    api.transformation.changeConnectedTransformationOutput.useMutation()
+  const changeConnectedTransformationInputMutation =
+    api.transformation.changeConnectedTransformationInput.useMutation()
 
   const updateEntityToNewInputMutation =
     api.transformation.updateEntityToNewInput.useMutation()
@@ -71,6 +78,8 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
 
   const removeInputMutation = api.transformation.removeInput.useMutation()
   const removeOutputMutation = api.transformation.removeOuput.useMutation()
+  const removeTransformationConnectionMutation =
+    api.transformation.removeTransformationConnection.useMutation()
 
   const deleteEntityMutation = api.digital.delete.useMutation()
   const deleteTransformationMutation = api.transformation.delete.useMutation()
@@ -208,6 +217,24 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
       }
     }
 
+    // Connect two transformations
+    if (
+      data.target.type === 'transformation' &&
+      data.source.type === 'transformation'
+    ) {
+      try {
+        await connectTwoTransformationsMutation.mutateAsync({
+          inputTransformationId: data.target.id,
+          outputTransformationId: data.source.id,
+        })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    }
+
     return false
   }
 
@@ -220,8 +247,25 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
       data.oldConnection.source.id === data.newConnection.source.id
 
     if (isSameSource) {
+      if (
+        data.newConnection.source.type === 'transformation' &&
+        data.newConnection.target.type === 'transformation'
+      ) {
+        try {
+          await changeConnectedTransformationOutputMutation.mutateAsync({
+            inputTransformationId: data.newConnection.source.id,
+            oldOutputTransformationId: data.oldConnection.target.id,
+            newOutputTransformationId: data.newConnection.target.id,
+          })
+        } catch {
+          toast('Something went wrong', { type: 'error' })
+          return false
+        }
+
+        return true
+      }
       // If source is the same and source type is transformation, update transformation output to new entity
-      if (data.newConnection.source.type === 'transformation') {
+      else if (data.newConnection.source.type === 'transformation') {
         try {
           await updateOutputMutation.mutateAsync({
             newEntityId: data.newConnection.target.id,
@@ -252,8 +296,24 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
         }
       }
     } else {
+      if (
+        data.newConnection.source.type === 'transformation' &&
+        data.newConnection.target.type === 'transformation'
+      ) {
+        try {
+          await changeConnectedTransformationInputMutation.mutateAsync({
+            outputTransformationId: data.newConnection.target.id,
+            oldInputTransformationId: data.oldConnection.source.id,
+            newInputTransformationId: data.newConnection.source.id,
+          })
+        } catch {
+          toast('Something went wrong', { type: 'error' })
+          return false
+        }
+        return true
+      }
       // If target is the same and target type is transformation, update transformation input to new entity
-      if (data.newConnection.target.type === 'transformation') {
+      else if (data.newConnection.target.type === 'transformation') {
         try {
           await updateInputMutation.mutateAsync({
             newEntityId: data.newConnection.source.id,
@@ -314,6 +374,23 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
           transformationId: data.target.id,
           inputEntityId: data.source.id,
           inputEntityType: data.source.type,
+        })
+
+        return true
+      } catch {
+        toast('Something went wrong', { type: 'error' })
+        return false
+      }
+    }
+
+    if (
+      data.target.type === 'transformation' &&
+      data.source.type === 'transformation'
+    ) {
+      try {
+        await removeTransformationConnectionMutation.mutateAsync({
+          inputTransformationId: data.target.id,
+          outputTransformationId: data.source.id,
         })
 
         return true
