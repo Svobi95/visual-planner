@@ -583,6 +583,8 @@ const Canvas: React.FC<CanvasProps> = ({
         onMouseMove={(event) =>
           setMouseLocation({ x: event.clientX, y: event.clientY })
         }
+        deleteKeyCode={null}
+        disableKeyboardA11y
       >
         <Background />
         <CanvasControls

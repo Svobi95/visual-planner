@@ -47,13 +47,6 @@ export default async function RootLayout({
                   className="text-sm"
                   position="bottom-left"
                   theme="colored"
-                  closeButton={
-                    <div>
-                      <Icon size="sm">
-                        <IconX />
-                      </Icon>
-                    </div>
-                  }
                   autoClose={5000}
                   newestOnTop={false}
                   rtl={false}
