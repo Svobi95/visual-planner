@@ -583,6 +583,12 @@ const Canvas: React.FC<CanvasProps> = ({
         onMouseMove={(event) =>
           setMouseLocation({ x: event.clientX, y: event.clientY })
         }
+        // Deleting through keyboard key triggered onNodesDelete and onEdgesDelete simultaneously, which caused 404 error in one of endpoints
+        // because we delete edge when deleting node. We couldn't handle this properly (eg. by not calling delete edge in the case of keyboard event),
+        // so we restrict deleting through keyboard key
+        deleteKeyCode={null}
+        // Accesibility disabled, because we didn't handle those events. For example, user could use arrows to move node, but we don't handle that currently
+        disableKeyboardA11y
       >
         <Background />
         <CanvasControls

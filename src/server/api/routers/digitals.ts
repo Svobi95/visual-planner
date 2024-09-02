@@ -592,7 +592,7 @@ export const digitalsRouter = createTRPCRouter({
           where: { id: deletedFormField.id },
         })
 
-        return 'Success'
+        return
       }
 
       const assigned =
@@ -630,7 +630,7 @@ export const digitalsRouter = createTRPCRouter({
           where: { id: deletedFormField.id },
         })
 
-        return 'Success'
+        return
       }
 
       const transformation = await ctx.db.transformationDefinition.findUnique({
@@ -667,7 +667,7 @@ export const digitalsRouter = createTRPCRouter({
           where: { id: deletedFormField.id },
         })
 
-        return 'Success'
+        return
       }
 
       throw new TRPCError({ code: 'NOT_FOUND' })
@@ -692,7 +692,7 @@ export const digitalsRouter = createTRPCRouter({
           where: { id: input.id },
         })
 
-        return 'Success'
+        return
       }
       const assigned =
         await ctx.db.transformationDefinitionDigitalEntity.findUnique({
@@ -735,7 +735,7 @@ export const digitalsRouter = createTRPCRouter({
           where: { id: input.id },
         })
 
-        return 'Success'
+        return
       }
 
       throw new TRPCError({ code: 'NOT_FOUND' })

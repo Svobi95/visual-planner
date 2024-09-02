@@ -9,8 +9,6 @@ import UnauthenticatedLayout from './_components/layout/UnauthenticatedLayout'
 import { getServerAuthSession } from '~/server/auth'
 import NextAuthProvider from './_components/auth/NextAuthProvider'
 import SystemThemeProvider from './_components/layout/SystemThemeProvider'
-import { Icon } from './_components/elements/Icon'
-import { IconX } from '@tabler/icons-react'
 import FlowProvider from './_components/layout/FlowProvider'
 import 'reactflow/dist/style.css'
 import 'react-toastify/dist/ReactToastify.css'
@@ -47,13 +45,6 @@ export default async function RootLayout({
                   className="text-sm"
                   position="bottom-left"
                   theme="colored"
-                  closeButton={
-                    <div>
-                      <Icon size="sm">
-                        <IconX />
-                      </Icon>
-                    </div>
-                  }
                   autoClose={5000}
                   newestOnTop={false}
                   rtl={false}

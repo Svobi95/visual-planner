@@ -90,13 +90,13 @@ export const taskRouter = createTRPCRouter({
         where: { id: input.id },
       })
 
-      return 'Success'
+      return
     }),
   delete: publicProcedure
     .input(deleteTaskSchema)
     .mutation(async ({ ctx, input }) => {
       await ctx.db.taskDefinition.delete({ where: { id: input.id } })
 
-      return 'Success'
+      return
     }),
 })

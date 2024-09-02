@@ -64,16 +64,41 @@ export const connectTransformationsTransformationSchema = z.object({
 export const changeConnectedTransformationOutputTransformationSchema = z.object(
   {
     inputTransformationId: z.string(),
-    oldOutputTransformationId: z.string(),
+    oldOutputId: z.string(),
+    oldOutputType: z.union([
+      z.literal('file'),
+      z.literal('form'),
+      z.literal('transformation'),
+    ]),
     newOutputTransformationId: z.string(),
   },
 )
 
+export const changeConnectedTransformationOutputToEntityTransformationSchema =
+  z.object({
+    transformationId: z.string(),
+    oldTransformationId: z.string(),
+
+    newEntityId: z.string(),
+  })
+
 export const changeConnectedTransformationInputTransformationSchema = z.object({
   outputTransformationId: z.string(),
-  oldInputTransformationId: z.string(),
+  oldInputId: z.string(),
+  oldInputType: z.union([
+    z.literal('file'),
+    z.literal('form'),
+    z.literal('transformation'),
+  ]),
   newInputTransformationId: z.string(),
 })
+
+export const changeConnectedTransformationInputToEntityTransformationSchema =
+  z.object({
+    transformationId: z.string(),
+    oldTransformationId: z.string(),
+    newEntityId: z.string(),
+  })
 
 export const removeTransformationConnectionTransformationSchema = z.object({
   inputTransformationId: z.string(),

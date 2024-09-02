@@ -72,6 +72,12 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
   const changeConnectedTransformationInputMutation =
     api.transformation.changeConnectedTransformationInput.useMutation()
 
+  // These 2 are used when original connection is transformation to transformation and changing to digital entity
+  const changeTransformationOutputToEntityOutputMutation =
+    api.transformation.changeConnectedTransformationOutputToEntity.useMutation()
+  const changeTransformationInputToEntityInputMutation =
+    api.transformation.changeConnectedTransformationInputToEntity.useMutation()
+
   const updateEntityToNewInputMutation =
     api.transformation.updateEntityToNewInput.useMutation()
   const updateEntityToNewOutputMutation =
@@ -258,8 +264,25 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
         try {
           await changeConnectedTransformationOutputMutation.mutateAsync({
             inputTransformationId: data.newConnection.source.id,
-            oldOutputTransformationId: data.oldConnection.target.id,
+            oldOutputId: data.oldConnection.target.id,
+            oldOutputType: data.oldConnection.target.type,
             newOutputTransformationId: data.newConnection.target.id,
+          })
+        } catch {
+          toast('Something went wrong', { type: 'error' })
+          return false
+        }
+
+        return true
+      } else if (
+        data.oldConnection.source.type === 'transformation' &&
+        data.oldConnection.target.type === 'transformation'
+      ) {
+        try {
+          await changeTransformationOutputToEntityOutputMutation.mutateAsync({
+            transformationId: data.newConnection.source.id,
+            oldTransformationId: data.oldConnection.target.id,
+            newEntityId: data.newConnection.target.id,
           })
         } catch {
           toast('Something went wrong', { type: 'error' })
@@ -307,13 +330,30 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
         try {
           await changeConnectedTransformationInputMutation.mutateAsync({
             outputTransformationId: data.newConnection.target.id,
-            oldInputTransformationId: data.oldConnection.source.id,
+            oldInputId: data.oldConnection.source.id,
+            oldInputType: data.oldConnection.source.type,
             newInputTransformationId: data.newConnection.source.id,
           })
         } catch {
           toast('Something went wrong', { type: 'error' })
           return false
         }
+        return true
+      } else if (
+        data.oldConnection.source.type === 'transformation' &&
+        data.oldConnection.target.type === 'transformation'
+      ) {
+        try {
+          await changeTransformationInputToEntityInputMutation.mutateAsync({
+            transformationId: data.newConnection.target.id,
+            oldTransformationId: data.oldConnection.source.id,
+            newEntityId: data.newConnection.source.id,
+          })
+        } catch {
+          toast('Something went wrong', { type: 'error' })
+          return false
+        }
+
         return true
       }
       // If target is the same and target type is transformation, update transformation input to new entity

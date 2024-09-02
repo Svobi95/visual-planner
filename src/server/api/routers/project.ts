@@ -73,6 +73,6 @@ export const projectRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       await ctx.db.project.delete({ where: { id: input.id } })
 
-      return 'Success'
+      return
     }),
 })
