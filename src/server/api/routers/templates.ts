@@ -111,7 +111,7 @@ export const templatesRouter = createTRPCRouter({
         })
 
       await createTemplateFromTransformation(transformation, ctx.db)
-      return 'Success'
+      return
     }),
 
   update: publicProcedure
@@ -133,7 +133,7 @@ export const templatesRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       await ctx.db.transformationTemplate.delete({ where: { id: input.id } })
 
-      return 'Success'
+      return
     }),
 })
 

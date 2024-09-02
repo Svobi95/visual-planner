@@ -253,7 +253,7 @@ export const planRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       await ctx.db.planDefinition.delete({ where: { id: input.id } })
 
-      return 'Success'
+      return
     }),
 })
 

@@ -69,12 +69,13 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
 
   const changeConnectedTransformationOutputMutation =
     api.transformation.changeConnectedTransformationOutput.useMutation()
-  const changeConnectedTransformationOutputToEntityMutation =
-    api.transformation.changeConnectedTransformationOutputToEntity.useMutation()
-
   const changeConnectedTransformationInputMutation =
     api.transformation.changeConnectedTransformationInput.useMutation()
-  const changeConnectedTransformationInputToEntityMutation =
+
+  // These 2 are used when original connection is transformation to transformation and changing to digital entity
+  const changeTransformationOutputToEntityOutputMutation =
+    api.transformation.changeConnectedTransformationOutputToEntity.useMutation()
+  const changeTransformationInputToEntityInputMutation =
     api.transformation.changeConnectedTransformationInputToEntity.useMutation()
 
   const updateEntityToNewInputMutation =
@@ -278,13 +279,11 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
         data.oldConnection.target.type === 'transformation'
       ) {
         try {
-          await changeConnectedTransformationOutputToEntityMutation.mutateAsync(
-            {
-              transformationId: data.newConnection.source.id,
-              oldTransformationId: data.oldConnection.target.id,
-              newEntityId: data.newConnection.target.id,
-            },
-          )
+          await changeTransformationOutputToEntityOutputMutation.mutateAsync({
+            transformationId: data.newConnection.source.id,
+            oldTransformationId: data.oldConnection.target.id,
+            newEntityId: data.newConnection.target.id,
+          })
         } catch {
           toast('Something went wrong', { type: 'error' })
           return false
@@ -345,7 +344,7 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
         data.oldConnection.target.type === 'transformation'
       ) {
         try {
-          await changeConnectedTransformationInputToEntityMutation.mutateAsync({
+          await changeTransformationInputToEntityInputMutation.mutateAsync({
             transformationId: data.newConnection.target.id,
             oldTransformationId: data.oldConnection.source.id,
             newEntityId: data.newConnection.source.id,

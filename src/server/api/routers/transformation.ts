@@ -301,20 +301,134 @@ export const transformationRouter = createTRPCRouter({
   changeConnectedTransformationOutput: publicProcedure
     .input(changeConnectedTransformationOutputTransformationSchema)
     .mutation(async ({ ctx, input }) => {
-      if (input.oldOutputType === 'transformation') {
+      await ctx.db.$transaction(async () => {
+        if (input.oldOutputType === 'transformation') {
+          const outputTransformation =
+            await ctx.db.transformationDefinitionOutput.findFirst({
+              where: {
+                transformationDefinitionId: input.inputTransformationId,
+                connectedTransformationDefinitionId: input.oldOutputId,
+              },
+            })
+
+          const inputTransformation =
+            await ctx.db.transformationDefinitionInput.findFirst({
+              where: {
+                transformationDefinitionId: input.oldOutputId,
+                connectedTransformationDefinitionId:
+                  input.inputTransformationId,
+              },
+            })
+
+          if (!inputTransformation || !outputTransformation) {
+            throw new TRPCError({ code: 'NOT_FOUND' })
+          }
+
+          await ctx.db.transformationDefinitionInput.delete({
+            where: { id: inputTransformation.id },
+          })
+
+          // create input for input transformation
+          await ctx.db.transformationDefinitionInput.create({
+            data: {
+              type: 'TransformationConnection',
+              transformationDefinitionId: input.newOutputTransformationId,
+              connectedTransformationDefinitionId: input.inputTransformationId,
+            },
+          })
+
+          await ctx.db.transformationDefinitionOutput.update({
+            where: { id: outputTransformation.id },
+            data: {
+              connectedTransformationDefinitionId:
+                input.newOutputTransformationId,
+              transformationDefinitionDigitalEntityId: null,
+            },
+          })
+        } else {
+          const transformationOutput =
+            await ctx.db.transformationDefinitionOutput.findFirst({
+              where: {
+                transformationDefinitionDigitalEntityId: input.oldOutputId,
+                transformationDefinitionId: input.inputTransformationId,
+              },
+              include: {
+                transformationDefinition: true,
+                digitalEntity: {
+                  include: {
+                    transformationDefinitionInputs: true,
+                    transformationDefinitionOutputs: true,
+                  },
+                },
+              },
+            })
+
+          if (transformationOutput && transformationOutput.digitalEntity) {
+            const planId =
+              transformationOutput.transformationDefinition.planDefinitionId
+            const transformationTemplateId =
+              transformationOutput.transformationDefinition
+                .transformationTemplateId
+            const digitalEntity = transformationOutput.digitalEntity
+            const numberOfEnityConnections =
+              (digitalEntity.transformationDefinitionInputs.length || 0) +
+              (digitalEntity.transformationDefinitionOutputs.length || 0)
+
+            // if the old entity was connected only to this transformation, it becomes unassigned
+            if (numberOfEnityConnections === 1) {
+              await createUnassignedEntity(
+                digitalEntity,
+                planId,
+                transformationTemplateId,
+                ctx.db,
+              )
+
+              await ctx.db.transformationDefinitionDigitalEntity.delete({
+                where: { id: digitalEntity.id },
+              })
+            }
+
+            await ctx.db.transformationDefinitionOutput.update({
+              where: { id: transformationOutput.id },
+              data: {
+                type: 'TransformationConnection',
+                connectedTransformationDefinitionId:
+                  input.newOutputTransformationId,
+                transformationDefinitionDigitalEntityId: null,
+              },
+            })
+
+            await ctx.db.transformationDefinitionInput.create({
+              data: {
+                type: 'TransformationConnection',
+                transformationDefinitionId: input.newOutputTransformationId,
+                connectedTransformationDefinitionId:
+                  input.inputTransformationId,
+                transformationDefinitionDigitalEntityId: null,
+              },
+            })
+          }
+        }
+      })
+      return
+    }),
+  changeConnectedTransformationOutputToEntity: publicProcedure
+    .input(changeConnectedTransformationOutputToEntityTransformationSchema)
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db.$transaction(async () => {
         const outputTransformation =
           await ctx.db.transformationDefinitionOutput.findFirst({
             where: {
-              transformationDefinitionId: input.inputTransformationId,
-              connectedTransformationDefinitionId: input.oldOutputId,
+              transformationDefinitionId: input.transformationId,
+              connectedTransformationDefinitionId: input.oldTransformationId,
             },
           })
 
         const inputTransformation =
           await ctx.db.transformationDefinitionInput.findFirst({
             where: {
-              transformationDefinitionId: input.oldOutputId,
-              connectedTransformationDefinitionId: input.inputTransformationId,
+              transformationDefinitionId: input.oldTransformationId,
+              connectedTransformationDefinitionId: input.transformationId,
             },
           })
 
@@ -326,161 +440,166 @@ export const transformationRouter = createTRPCRouter({
           where: { id: inputTransformation.id },
         })
 
-        // create input for input transformation
-        await ctx.db.transformationDefinitionInput.create({
-          data: {
-            type: 'TransformationConnection',
-            transformationDefinitionId: input.newOutputTransformationId,
-            connectedTransformationDefinitionId: input.inputTransformationId,
-          },
-        })
+        const unassignedEntity =
+          await ctx.db.unassignedDigitalEntity.findUnique({
+            where: { id: input.newEntityId },
+          })
+
+        if (unassignedEntity) {
+          // IF entity is unassigned, create assigned entity
+          await createAssignedEntity(unassignedEntity, ctx.db)
+
+          // remove entity from unassigned
+          await ctx.db.unassignedDigitalEntity.delete({
+            where: { id: unassignedEntity.id },
+          })
+        }
 
         await ctx.db.transformationDefinitionOutput.update({
           where: { id: outputTransformation.id },
           data: {
-            connectedTransformationDefinitionId:
-              input.newOutputTransformationId,
-            transformationDefinitionDigitalEntityId: null,
-          },
-        })
-      } else {
-        const transformationOutput =
-          await ctx.db.transformationDefinitionOutput.findFirst({
-            where: {
-              transformationDefinitionDigitalEntityId: input.oldOutputId,
-              transformationDefinitionId: input.inputTransformationId,
-            },
-            include: {
-              transformationDefinition: true,
-              digitalEntity: {
-                include: {
-                  transformationDefinitionInputs: true,
-                  transformationDefinitionOutputs: true,
-                },
-              },
-            },
-          })
-
-        if (transformationOutput && transformationOutput.digitalEntity) {
-          const planId =
-            transformationOutput.transformationDefinition.planDefinitionId
-          const transformationTemplateId =
-            transformationOutput.transformationDefinition
-              .transformationTemplateId
-          const digitalEntity = transformationOutput.digitalEntity
-          const numberOfEnityConnections =
-            (digitalEntity.transformationDefinitionInputs.length || 0) +
-            (digitalEntity.transformationDefinitionOutputs.length || 0)
-
-          // if the old entity was connected only to this transformation, it becomes unassigned
-          if (numberOfEnityConnections === 1) {
-            await createUnassignedEntity(
-              digitalEntity,
-              planId,
-              transformationTemplateId,
-              ctx.db,
-            )
-
-            await ctx.db.transformationDefinitionDigitalEntity.delete({
-              where: { id: digitalEntity.id },
-            })
-          }
-
-          await ctx.db.transformationDefinitionOutput.update({
-            where: { id: transformationOutput.id },
-            data: {
-              type: 'TransformationConnection',
-              connectedTransformationDefinitionId:
-                input.newOutputTransformationId,
-              transformationDefinitionDigitalEntityId: null,
-            },
-          })
-
-          await ctx.db.transformationDefinitionInput.create({
-            data: {
-              type: 'TransformationConnection',
-              transformationDefinitionId: input.newOutputTransformationId,
-              connectedTransformationDefinitionId: input.inputTransformationId,
-              transformationDefinitionDigitalEntityId: null,
-            },
-          })
-
-          return
-        }
-      }
-      return 'Success'
-    }),
-  changeConnectedTransformationOutputToEntity: publicProcedure
-    .input(changeConnectedTransformationOutputToEntityTransformationSchema)
-    .mutation(async ({ ctx, input }) => {
-      const outputTransformation =
-        await ctx.db.transformationDefinitionOutput.findFirst({
-          where: {
+            type: 'Digital',
             transformationDefinitionId: input.transformationId,
-            connectedTransformationDefinitionId: input.oldTransformationId,
+            transformationDefinitionDigitalEntityId: input.newEntityId,
+            connectedTransformationDefinitionId: null,
           },
         })
-
-      const inputTransformation =
-        await ctx.db.transformationDefinitionInput.findFirst({
-          where: {
-            transformationDefinitionId: input.oldTransformationId,
-            connectedTransformationDefinitionId: input.transformationId,
-          },
-        })
-
-      if (!inputTransformation || !outputTransformation) {
-        throw new TRPCError({ code: 'NOT_FOUND' })
-      }
-
-      await ctx.db.transformationDefinitionInput.delete({
-        where: { id: inputTransformation.id },
       })
-
-      const unassignedEntity = await ctx.db.unassignedDigitalEntity.findUnique({
-        where: { id: input.newEntityId },
-      })
-
-      if (unassignedEntity) {
-        // IF entity is unassigned, create assigned entity
-        await createAssignedEntity(unassignedEntity, ctx.db)
-
-        // remove entity from unassigned
-        await ctx.db.unassignedDigitalEntity.delete({
-          where: { id: unassignedEntity.id },
-        })
-      }
-
-      await ctx.db.transformationDefinitionOutput.update({
-        where: { id: outputTransformation.id },
-        data: {
-          type: 'Digital',
-          transformationDefinitionId: input.transformationId,
-          transformationDefinitionDigitalEntityId: input.newEntityId,
-          connectedTransformationDefinitionId: null,
-        },
-      })
-
-      return 'Success'
+      return
     }),
 
   changeConnectedTransformationInput: publicProcedure
     .input(changeConnectedTransformationInputTransformationSchema)
     .mutation(async ({ ctx, input }) => {
-      if (input.oldInputType === 'transformation') {
+      await ctx.db.$transaction(async () => {
+        if (input.oldInputType === 'transformation') {
+          const inputTransformation =
+            await ctx.db.transformationDefinitionInput.findFirst({
+              where: {
+                transformationDefinitionId: input.outputTransformationId,
+                connectedTransformationDefinitionId: input.oldInputId,
+              },
+            })
+
+          const outputTransformation =
+            await ctx.db.transformationDefinitionOutput.findFirst({
+              where: {
+                transformationDefinitionId: input.oldInputId,
+                connectedTransformationDefinitionId:
+                  input.outputTransformationId,
+              },
+            })
+
+          if (!inputTransformation || !outputTransformation) {
+            throw new TRPCError({ code: 'NOT_FOUND' })
+          }
+
+          await ctx.db.transformationDefinitionOutput.delete({
+            where: { id: outputTransformation.id },
+          })
+
+          await ctx.db.transformationDefinitionOutput.create({
+            data: {
+              type: 'TransformationConnection',
+              transformationDefinitionId: input.newInputTransformationId,
+              connectedTransformationDefinitionId: input.outputTransformationId,
+            },
+          })
+
+          await ctx.db.transformationDefinitionInput.update({
+            where: { id: inputTransformation.id },
+            data: {
+              transformationDefinitionDigitalEntityId: null,
+              connectedTransformationDefinitionId:
+                input.newInputTransformationId,
+            },
+          })
+        } else {
+          const transformationInput =
+            await ctx.db.transformationDefinitionInput.findFirst({
+              where: {
+                transformationDefinitionDigitalEntityId: input.oldInputId,
+                transformationDefinitionId: input.outputTransformationId,
+              },
+              include: {
+                transformationDefinition: true,
+                digitalEntity: {
+                  include: {
+                    transformationDefinitionInputs: true,
+                    transformationDefinitionOutputs: true,
+                  },
+                },
+              },
+            })
+
+          if (transformationInput && transformationInput.digitalEntity) {
+            const planId =
+              transformationInput.transformationDefinition.planDefinitionId
+            const transformationTemplateId =
+              transformationInput.transformationDefinition
+                .transformationTemplateId
+            const digitalEntity = transformationInput.digitalEntity
+            const numberOfEnityConnections =
+              (digitalEntity.transformationDefinitionInputs.length || 0) +
+              (digitalEntity.transformationDefinitionOutputs.length || 0)
+
+            // if the old entity was connected only to this transformation, it becomes unassigned
+            if (numberOfEnityConnections === 1) {
+              await createUnassignedEntity(
+                digitalEntity,
+                planId,
+                transformationTemplateId,
+                ctx.db,
+              )
+
+              await ctx.db.transformationDefinitionDigitalEntity.delete({
+                where: { id: digitalEntity.id },
+              })
+            }
+
+            await ctx.db.transformationDefinitionInput.update({
+              where: { id: transformationInput.id },
+              data: {
+                type: 'TransformationConnection',
+                transformationDefinitionDigitalEntityId: null,
+                connectedTransformationDefinitionId:
+                  input.newInputTransformationId,
+              },
+            })
+
+            await ctx.db.transformationDefinitionOutput.create({
+              data: {
+                type: 'TransformationConnection',
+                transformationDefinitionId: input.newInputTransformationId,
+                connectedTransformationDefinitionId:
+                  input.outputTransformationId,
+                transformationDefinitionDigitalEntityId: null,
+              },
+            })
+          }
+        }
+      })
+
+      return
+    }),
+
+  changeConnectedTransformationInputToEntity: publicProcedure
+    .input(changeConnectedTransformationInputToEntityTransformationSchema)
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db.$transaction(async () => {
         const inputTransformation =
           await ctx.db.transformationDefinitionInput.findFirst({
             where: {
-              transformationDefinitionId: input.outputTransformationId,
-              connectedTransformationDefinitionId: input.oldInputId,
+              transformationDefinitionId: input.transformationId,
+              connectedTransformationDefinitionId: input.oldTransformationId,
             },
           })
 
         const outputTransformation =
           await ctx.db.transformationDefinitionOutput.findFirst({
             where: {
-              transformationDefinitionId: input.oldInputId,
-              connectedTransformationDefinitionId: input.outputTransformationId,
+              transformationDefinitionId: input.oldTransformationId,
+              connectedTransformationDefinitionId: input.transformationId,
             },
           })
 
@@ -492,141 +611,34 @@ export const transformationRouter = createTRPCRouter({
           where: { id: outputTransformation.id },
         })
 
-        await ctx.db.transformationDefinitionOutput.create({
-          data: {
-            type: 'TransformationConnection',
-            transformationDefinitionId: input.newInputTransformationId,
-            connectedTransformationDefinitionId: input.outputTransformationId,
-          },
-        })
+        const unassignedEntity =
+          await ctx.db.unassignedDigitalEntity.findUnique({
+            where: { id: input.newEntityId },
+          })
 
+        if (unassignedEntity) {
+          // IF entity is unassigned, create assigned entity
+          await createAssignedEntity(unassignedEntity, ctx.db)
+
+          // remove entity from unassigned
+          await ctx.db.unassignedDigitalEntity.delete({
+            where: { id: unassignedEntity.id },
+          })
+        }
+
+        // create input for assigned entity
         await ctx.db.transformationDefinitionInput.update({
           where: { id: inputTransformation.id },
           data: {
-            transformationDefinitionDigitalEntityId: null,
-            connectedTransformationDefinitionId: input.newInputTransformationId,
+            type: 'Digital',
+            transformationDefinitionId: input.transformationId,
+            transformationDefinitionDigitalEntityId: input.newEntityId,
+            connectedTransformationDefinitionId: null,
           },
         })
-      } else {
-        const transformationInput =
-          await ctx.db.transformationDefinitionInput.findFirst({
-            where: {
-              transformationDefinitionDigitalEntityId: input.oldInputId,
-              transformationDefinitionId: input.outputTransformationId,
-            },
-            include: {
-              transformationDefinition: true,
-              digitalEntity: {
-                include: {
-                  transformationDefinitionInputs: true,
-                  transformationDefinitionOutputs: true,
-                },
-              },
-            },
-          })
-
-        if (transformationInput && transformationInput.digitalEntity) {
-          const planId =
-            transformationInput.transformationDefinition.planDefinitionId
-          const transformationTemplateId =
-            transformationInput.transformationDefinition
-              .transformationTemplateId
-          const digitalEntity = transformationInput.digitalEntity
-          const numberOfEnityConnections =
-            (digitalEntity.transformationDefinitionInputs.length || 0) +
-            (digitalEntity.transformationDefinitionOutputs.length || 0)
-
-          // if the old entity was connected only to this transformation, it becomes unassigned
-          if (numberOfEnityConnections === 1) {
-            await createUnassignedEntity(
-              digitalEntity,
-              planId,
-              transformationTemplateId,
-              ctx.db,
-            )
-
-            await ctx.db.transformationDefinitionDigitalEntity.delete({
-              where: { id: digitalEntity.id },
-            })
-          }
-
-          await ctx.db.transformationDefinitionInput.update({
-            where: { id: transformationInput.id },
-            data: {
-              type: 'TransformationConnection',
-              transformationDefinitionDigitalEntityId: null,
-              connectedTransformationDefinitionId:
-                input.newInputTransformationId,
-            },
-          })
-
-          await ctx.db.transformationDefinitionOutput.create({
-            data: {
-              type: 'TransformationConnection',
-              transformationDefinitionId: input.newInputTransformationId,
-              connectedTransformationDefinitionId: input.outputTransformationId,
-              transformationDefinitionDigitalEntityId: null,
-            },
-          })
-        }
-      }
+      })
 
       return
-    }),
-
-  changeConnectedTransformationInputToEntity: publicProcedure
-    .input(changeConnectedTransformationInputToEntityTransformationSchema)
-    .mutation(async ({ ctx, input }) => {
-      const inputTransformation =
-        await ctx.db.transformationDefinitionInput.findFirst({
-          where: {
-            transformationDefinitionId: input.transformationId,
-            connectedTransformationDefinitionId: input.oldTransformationId,
-          },
-        })
-
-      const outputTransformation =
-        await ctx.db.transformationDefinitionOutput.findFirst({
-          where: {
-            transformationDefinitionId: input.oldTransformationId,
-            connectedTransformationDefinitionId: input.transformationId,
-          },
-        })
-
-      if (!inputTransformation || !outputTransformation) {
-        throw new TRPCError({ code: 'NOT_FOUND' })
-      }
-
-      await ctx.db.transformationDefinitionOutput.delete({
-        where: { id: outputTransformation.id },
-      })
-
-      const unassignedEntity = await ctx.db.unassignedDigitalEntity.findUnique({
-        where: { id: input.newEntityId },
-      })
-
-      if (unassignedEntity) {
-        // IF entity is unassigned, create assigned entity
-        await createAssignedEntity(unassignedEntity, ctx.db)
-
-        // remove entity from unassigned
-        await ctx.db.unassignedDigitalEntity.delete({
-          where: { id: unassignedEntity.id },
-        })
-      }
-
-      // create input for assigned entity
-      await ctx.db.transformationDefinitionInput.update({
-        where: { id: inputTransformation.id },
-        data: {
-          type: 'Digital',
-          transformationDefinitionId: input.transformationId,
-          transformationDefinitionDigitalEntityId: input.newEntityId,
-          connectedTransformationDefinitionId: null,
-        },
-      })
-
-      return 'Success'
     }),
 
   removeTransformationConnection: publicProcedure
@@ -663,7 +675,7 @@ export const transformationRouter = createTRPCRouter({
         },
       })
 
-      return 'Success'
+      return
     }),
 
   addInput: publicProcedure
@@ -1221,7 +1233,7 @@ export const transformationRouter = createTRPCRouter({
         where: { id: input.id },
       })
 
-      return 'Success'
+      return
     }),
 })
 

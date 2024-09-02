@@ -58,6 +58,6 @@ export const stationRouter = createTRPCRouter({
         where: { id: input.id },
       })
 
-      return 'Success'
+      return
     }),
 })
