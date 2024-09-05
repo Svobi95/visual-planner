@@ -1,5 +1,5 @@
 'use client'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import LeftMenuWrapper from './leftMenu/LeftMenuWrapper'
 import RightMenuWrapper from './rightMenu/RightMenuWrapper'
 import Canvas from './Canvas'
@@ -28,6 +28,7 @@ import {
   type NodeAddedTemplateData,
   type CopyNodeData,
 } from '~/types/canvas-types'
+import { useRouter } from 'next/navigation'
 
 interface PlanCanvasProps {
   planId: string | null
@@ -47,6 +48,24 @@ const PlanCanvas: React.FC<PlanCanvasProps> = ({
   const [selectedNode, setSelectedNode] = useState<
     { id: string; type: NodeType } | undefined
   >(undefined)
+  const router = useRouter()
+  const apiUtils = api.useUtils()
+
+  useEffect(() => {
+    return () => {
+      if (planId) {
+        void apiUtils.plan.getSingle.invalidate({ id: planId })
+        router.refresh()
+      }
+
+      if (transformationTemplateId) {
+        void apiUtils.template.getSingleTransformationTemplate.invalidate({
+          id: transformationTemplateId,
+        })
+        router.refresh()
+      }
+    }
+  }, [])
 
   const createTransformationMutation = api.transformation.create.useMutation()
   const createFromTemplateTransformationMutation =
