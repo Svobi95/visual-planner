@@ -1529,9 +1529,7 @@ const addTransformationTemplateToPlan = async (
           },
         })
 
-        inputs.push({
-          ...newInput,
-        })
+        inputs.push(newInput)
       }
     }
 
@@ -1601,9 +1599,7 @@ const addTransformationTemplateToPlan = async (
           },
         })
 
-        outputs.push({
-          ...newOutput,
-        })
+        outputs.push(newOutput)
       }
     }
 

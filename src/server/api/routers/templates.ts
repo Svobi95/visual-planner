@@ -307,9 +307,17 @@ const createTemplateFromTransformation = async (
 
       await db.transformationDefinitionInput.create({
         data: {
-          type: 'Digital',
+          type: 'TransformationConnection',
           transformationDefinitionId: newTransformation.id,
           connectedTransformationDefinitionId: newInputTransformation.id,
+        },
+      })
+
+      await db.transformationDefinitionOutput.create({
+        data: {
+          type: 'TransformationConnection',
+          transformationDefinitionId: newInputTransformation.id,
+          connectedTransformationDefinitionId: newTransformation.id,
         },
       })
     }
@@ -420,6 +428,22 @@ const createTemplateFromTransformation = async (
           })
         }
       }
+
+      await db.transformationDefinitionOutput.create({
+        data: {
+          type: 'TransformationConnection',
+          transformationDefinitionId: newTransformation.id,
+          connectedTransformationDefinitionId: newOutputTransformation.id,
+        },
+      })
+
+      await db.transformationDefinitionInput.create({
+        data: {
+          type: 'TransformationConnection',
+          transformationDefinitionId: newOutputTransformation.id,
+          connectedTransformationDefinitionId: newTransformation.id,
+        },
+      })
     }
   }
 }
