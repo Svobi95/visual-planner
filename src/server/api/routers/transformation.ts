@@ -1407,6 +1407,7 @@ const addTransformationTemplateToPlan = async (
         yCoordinate: transformation.yCoordinate + yCoordinateDelta,
         planDefinitionId: planId,
         externalId: '',
+        stationId: transformation.stationId,
       },
     })
 

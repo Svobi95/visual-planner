@@ -157,6 +157,7 @@ const createTemplateFromTransformation = async (
       yCoordinate: 0,
       transformationTemplateId: newTransformationTemplate.id,
       externalId: '',
+      stationId: transformationDefinition.stationId,
     },
   })
 
@@ -279,6 +280,7 @@ const createTemplateFromTransformation = async (
             transformationDefinition.yCoordinate,
           transformationTemplateId: newTransformationTemplate.id,
           externalId: '',
+          stationId: inputTransformation.stationId,
         },
       })
 
@@ -403,6 +405,7 @@ const createTemplateFromTransformation = async (
             transformationDefinition.yCoordinate,
           transformationTemplateId: newTransformationTemplate.id,
           externalId: '',
+          stationId: outputTransformation.stationId,
         },
       })
 
